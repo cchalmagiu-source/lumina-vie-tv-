@@ -1,0 +1,247 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #fafaf8;
+  --color-surface: #ffffff;
+  --color-linen: #f2f0ea;
+  --color-hairline: #e6e3dc;
+  --color-navy: #101d35;
+  --color-navy-soft: #1a2d4e;
+  --color-gold: #c8a96b;
+  --color-gold-dark: #8e6f35;
+  --color-sunset: #cc6f3e;
+  --color-sunset-hover: #b85f31;
+  --color-ink: #2c323b;
+  --color-muted: #5b6270;
+
+  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: "Lora", ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --ease-cinema: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-micro: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #fafaf8;
+    color: #2c323b;
+    font-family: var(--font-sans);
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+    background-color: #fafaf8;
+    -webkit-tap-highlight-color: rgba(200, 169, 107, 0.16);
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+    color: #101d35;
+  }
+
+  h3,
+  h4 {
+    text-wrap: balance;
+    color: #101d35;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Scroll Reveal (IntersectionObserver) — GPU-composited only
+   ========================================================================== */
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 20px, 0);
+  transition:
+    opacity 620ms var(--ease-cinema),
+    transform 620ms var(--ease-cinema);
+  will-change: opacity, transform;
+}
+
+.reveal.reveal-fade {
+  transform: translate3d(0, 0, 0);
+}
+
+.reveal.reveal-image {
+  transform: translate3d(0, 14px, 0) scale(0.985);
+  transition:
+    opacity 680ms var(--ease-cinema),
+    transform 680ms var(--ease-cinema);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  will-change: auto;
+}
+
+/* ==========================================================================
+   Tranziție lină între pagini
+   ========================================================================== */
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.page-enter {
+  animation: pageEnter 420ms var(--ease-cinema) both;
+}
+
+/* ==========================================================================
+   Apariție subtilă la încărcarea Hero-ului (nu ascunde conținutul pe termen lung)
+   ========================================================================== */
+@keyframes heroRise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hero-rise {
+  animation: heroRise 680ms var(--ease-cinema) both;
+}
+
+/* ==========================================================================
+   Microanimație buton & confirmare copiere
+   ========================================================================== */
+.btn-premium {
+  transition:
+    transform 220ms var(--ease-micro),
+    background-color 220ms var(--ease-micro),
+    border-color 220ms var(--ease-micro),
+    color 220ms var(--ease-micro),
+    box-shadow 260ms var(--ease-cinema);
+}
+
+.btn-premium:active {
+  transform: scale(0.982);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-premium:hover {
+    transform: translate3d(0, -1px, 0);
+  }
+
+  .btn-premium:active {
+    transform: translate3d(0, 0, 0) scale(0.982);
+  }
+}
+
+@keyframes popCheck {
+  0% {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.icon-pop {
+  animation: popCheck 280ms var(--ease-micro) both;
+}
+
+/* ==========================================================================
+   Placeholder discret la încărcarea imaginilor
+   ========================================================================== */
+@keyframes gentleShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.img-placeholder {
+  position: relative;
+  overflow: hidden;
+  background-color: #ece9e1;
+}
+
+.img-placeholder::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(250, 250, 248, 0) 0%,
+    rgba(250, 250, 248, 0.52) 50%,
+    rgba(250, 250, 248, 0) 100%
+  );
+  animation: gentleShimmer 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.img-placeholder.is-loaded::after {
+  display: none;
+}
+
+/* ==========================================================================
+   Parallax & zoom cinematic pe cardurile de imagini (desktop hover only)
+   ========================================================================== */
+.cinema-media-inner {
+  transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(1);
+  transition: transform 620ms var(--ease-cinema);
+  will-change: transform;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .cinema-media-inner,
+  .group:focus-within .cinema-media-inner {
+    transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(1.06);
+  }
+}
+
+/* Respectarea preferinței prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal.reveal-fade,
+  .reveal.reveal-image,
+  .page-enter,
+  .hero-rise,
+  .icon-pop {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .img-placeholder::after {
+    animation: none !important;
+    display: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Lumina Vie TV",
+  "description": "Televiziune creștină nondenominațională. Evanghelia Domnului Isus Hristos, emisiuni, mărturii, program TV și susținerea misiunii.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

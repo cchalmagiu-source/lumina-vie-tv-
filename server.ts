@@ -1,0 +1,547 @@
+import 'dotenv/config';
+import express, { type Request, type Response } from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import Stripe from 'stripe';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const PORT = Number(process.env.PORT) || 3000;
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+
+// Sume minime în unități minore (bani / cenți), corespunzătoare minimului de 30 RON
+const CURRENCY_MIN_MINOR_UNITS: Record<string, number> = {
+  ron: 3000,
+  eur: 600,
+  usd: 700,
+};
+const MAX_DONATION_MINOR_UNITS = 50_000_000; // 500.000 RON / EUR / USD
+const CHECKOUT_SESSION_ID_PATTERN = /^cs_(test|live)_[a-zA-Z0-9]+$/;
+const SAFE_HOST_PATTERN = /^[a-zA-Z0-9.-]+(:\d+)?$/;
+
+let cachedStripeKey: string | null = null;
+let cachedStripeClient: Stripe | null = null;
+
+function readEnvSecret(name: string): string {
+  let raw = process.env[name];
+  if (!raw) {
+    const target = name.toUpperCase();
+    const matchedKey = Object.keys(process.env).find(
+      (k) => k.trim().toUpperCase() === target
+    );
+    if (matchedKey) {
+      raw = process.env[matchedKey];
+    }
+  }
+
+  let value = (raw || '').trim();
+  const prefixPattern = new RegExp(`^${name}\\s*=\\s*`, 'i');
+  value = value.replace(prefixPattern, '').trim();
+
+  if (
+    (value.startsWith('"') && value.endsWith('"')) ||
+    (value.startsWith("'") && value.endsWith("'"))
+  ) {
+    value = value.slice(1, -1).trim();
+  }
+  return value;
+}
+
+function extractStripeSecretKey(): string | null {
+  const raw = readEnvSecret('STRIPE_SECRET_KEY');
+  if (!raw) return null;
+  const cleaned = raw.replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+  const embedded = cleaned.match(/\b((?:sk|rk)_(?:test|live)_[a-zA-Z0-9_]+)\b/);
+  return embedded ? embedded[1] : null;
+}
+
+function getStripeClient(): Stripe | null {
+  const key = extractStripeSecretKey();
+  if (!key) {
+    return null;
+  }
+
+  if (cachedStripeClient && cachedStripeKey === key) {
+    return cachedStripeClient;
+  }
+
+  cachedStripeKey = key;
+  cachedStripeClient = new Stripe(key);
+  return cachedStripeClient;
+}
+
+function resolveBaseUrl(req: Request): string {
+  const configuredAppUrl = process.env.APP_URL?.trim();
+  if (configuredAppUrl && configuredAppUrl !== 'MY_APP_URL') {
+    try {
+      const parsed = new URL(configuredAppUrl);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return `${parsed.protocol}//${parsed.host}`;
+      }
+    } catch {
+      // Continuă către fallback-ul din cererea curentă
+    }
+  }
+
+  const host = req.get('x-forwarded-host') || req.get('host') || '';
+  const protoHeader = (req.get('x-forwarded-proto') || req.protocol || 'https')
+    .split(',')[0]
+    .trim();
+  const protocol = protoHeader === 'http' ? 'http' : 'https';
+
+  if (SAFE_HOST_PATTERN.test(host)) {
+    return `${protocol}://${host}`;
+  }
+
+  return 'https://luminavietv.ro';
+}
+
+async function startServer() {
+  const app = express();
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+
+  /**
+   * 1. Webhook Stripe (corp RAW pentru verificarea criptografică a semnăturii).
+   * Montat înainte de express.json().
+   */
+  app.post(
+    '/api/stripe/webhook',
+    express.raw({ type: 'application/json', limit: '256kb' }),
+    (req: Request, res: Response) => {
+      const stripe = getStripeClient();
+      const webhookSecret = readEnvSecret('STRIPE_WEBHOOK_SECRET');
+      const signature = req.headers['stripe-signature'];
+
+      if (!stripe || !webhookSecret) {
+        res.status(503).json({ error: 'Stripe webhook nu este configurat.' });
+        return;
+      }
+
+      if (typeof signature !== 'string' || !signature) {
+        res.status(400).json({ error: 'Semnătură Stripe lipsă.' });
+        return;
+      }
+
+      let event: Stripe.Event;
+      try {
+        event = stripe.webhooks.constructEvent(req.body, signature, webhookSecret);
+      } catch {
+        res.status(400).json({ error: 'Semnătură Stripe invalidă.' });
+        return;
+      }
+
+      switch (event.type) {
+        case 'checkout.session.completed':
+        case 'invoice.paid':
+        case 'invoice.payment_failed':
+          // Eveniment confirmat criptografic de Stripe (procesat în siguranță pe server)
+          break;
+        default:
+          break;
+      }
+
+      res.json({ received: true });
+    }
+  );
+
+  // Parser JSON pentru celelalte rute API
+  app.use('/api', express.json({ limit: '32kb' }));
+
+  /**
+   * 2. Verificare disponibilitate Stripe (fără expunerea cheilor secrete).
+   */
+  app.get('/api/stripe/config', (_req: Request, res: Response) => {
+    const stripe = getStripeClient();
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      enabled: Boolean(stripe),
+    });
+  });
+
+  /**
+   * 3. Creare sesiune securizată Stripe Checkout (donație unică sau lunară).
+   */
+  app.post('/api/create-checkout-session', async (req: Request, res: Response) => {
+    const stripe = getStripeClient();
+    if (!stripe) {
+      res.status(503).json({
+        status: 'not_configured',
+        message:
+          'Plata cu cardul va fi disponibilă în curând. Până atunci, poți susține lucrarea prin transfer bancar în conturile afișate mai jos.',
+      });
+      return;
+    }
+
+    const body = req.body as Record<string, unknown> | null;
+    if (!body || typeof body !== 'object') {
+      res.status(400).json({
+        status: 'error',
+        message: 'Datele cererii sunt invalide.',
+      });
+      return;
+    }
+
+    const currency =
+      typeof body.currency === 'string' ? body.currency.trim().toLowerCase() : '';
+    const frequency =
+      typeof body.frequency === 'string' ? body.frequency.trim().toLowerCase() : '';
+    const amount = typeof body.amount === 'number' ? Math.round(body.amount) : NaN;
+
+    const minAmount = CURRENCY_MIN_MINOR_UNITS[currency];
+    if (!minAmount) {
+      res.status(400).json({
+        status: 'error',
+        message: 'Moneda selectată nu este suportată. Alege RON, EUR sau USD.',
+      });
+      return;
+    }
+
+    if (frequency !== 'once' && frequency !== 'monthly') {
+      res.status(400).json({
+        status: 'error',
+        message: 'Tipul donației este invalid.',
+      });
+      return;
+    }
+
+    if (!Number.isInteger(amount) || amount < minAmount || amount > MAX_DONATION_MINOR_UNITS) {
+      res.status(400).json({
+        status: 'error',
+        message: `Suma minimă pentru ${currency.toUpperCase()} este ${minAmount / 100} ${currency.toUpperCase()}.`,
+      });
+      return;
+    }
+
+    const baseUrl = resolveBaseUrl(req);
+    const isMonthly = frequency === 'monthly';
+
+    try {
+      const session = await stripe.checkout.sessions.create({
+        mode: isMonthly ? 'subscription' : 'payment',
+        submit_type: isMonthly ? undefined : 'donate',
+        locale: 'ro',
+        line_items: [
+          {
+            quantity: 1,
+            price_data: {
+              currency,
+              unit_amount: amount,
+              product_data: {
+                name: isMonthly
+                  ? 'Donație lunară – Lumina Vie TV'
+                  : 'Donație – Lumina Vie TV',
+                description:
+                  'Susținere pentru Asociația Centru Creștin Hălmagiu (Lumina Vie TV)',
+              },
+              recurring: isMonthly ? { interval: 'month' } : undefined,
+            },
+          },
+        ],
+        metadata: {
+          organization: 'Asociatia Centru Crestin Halmagiu',
+          cui: '55999818',
+          frequency,
+        },
+        success_url: `${baseUrl}/doneaza?stripe=success&session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${baseUrl}/doneaza?stripe=cancel`,
+      });
+
+      if (!session.url || !session.url.startsWith('https://')) {
+        res.status(502).json({
+          status: 'error',
+          message:
+            'Nu am putut genera linkul securizat de plată. Te rugăm să încerci din nou sau să folosești transferul bancar.',
+        });
+        return;
+      }
+
+      res.json({
+        status: 'redirect_ready',
+        url: session.url,
+      });
+    } catch (err) {
+      const stripeErr = err as { type?: string; code?: string; statusCode?: number };
+      const errType = typeof stripeErr?.type === 'string' ? stripeErr.type : 'unknown';
+      const errCode = typeof stripeErr?.code === 'string' ? stripeErr.code : '';
+      const isAuthErr =
+        errType === 'StripeAuthenticationError' || stripeErr?.statusCode === 401;
+      const isPermErr =
+        errType === 'StripePermissionError' || stripeErr?.statusCode === 403;
+
+      console.error('Stripe Checkout error:', errType, errCode);
+
+      if (isPermErr) {
+        res.status(502).json({
+          status: 'error',
+          message:
+            'Cheia restricționată Stripe nu are permisiunea de scriere pentru Checkout Sessions. Activează permisiunea Checkout Sessions (Write) în contul Stripe sau folosește transferul bancar.',
+        });
+        return;
+      }
+
+      if (isAuthErr) {
+        res.status(502).json({
+          status: 'error',
+          message:
+            'Cheia Stripe configurată pe server nu a fost acceptată de Stripe. Verifică cheia secretă în Settings → Secrets sau folosește transferul bancar.',
+        });
+        return;
+      }
+
+      res.status(502).json({
+        status: 'error',
+        message:
+          'A apărut o eroare la conectarea cu Stripe. Te rugăm să încerci din nou sau să folosești transferul bancar.',
+      });
+    }
+  });
+
+  /**
+   * 4. Verificare pe server a stării unei sesiuni Checkout după întoarcerea de la Stripe.
+   * Nu expune date personale (email, adresă, card).
+   */
+  app.get('/api/checkout-session-status', async (req: Request, res: Response) => {
+    const stripe = getStripeClient();
+    if (!stripe) {
+      res.status(503).json({ verified: false });
+      return;
+    }
+
+    const sessionId =
+      typeof req.query.session_id === 'string' ? req.query.session_id.trim() : '';
+
+    if (!CHECKOUT_SESSION_ID_PATTERN.test(sessionId)) {
+      res.status(400).json({ verified: false });
+      return;
+    }
+
+    try {
+      const session = await stripe.checkout.sessions.retrieve(sessionId);
+      const isPaid =
+        session.payment_status === 'paid' ||
+        session.payment_status === 'no_payment_required';
+
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        verified: isPaid,
+        status: session.status,
+        paymentStatus: session.payment_status,
+        amountTotal: session.amount_total,
+        currency: session.currency?.toUpperCase() || null,
+        mode: session.mode,
+      });
+    } catch {
+      res.status(404).json({ verified: false });
+    }
+  });
+
+  /**
+   * 5. Listă actualizată automat de episoade pentru emisiunea „De vorbă cu Iisus”.
+   * Cache 10 minute pe server; expune doar metadate curate și rute interne pentru imagini.
+   */
+  const DE_VORBA_CHANNEL_ID = 'UChxFRIHs3AQsSdHnrRNutww';
+  const VIDEO_ID_PATTERN = /^[a-zA-Z0-9_-]{11}$/;
+  const FEED_CACHE_TTL_MS = 10 * 60 * 1000;
+
+  interface CachedShowVideo {
+    id: string;
+    title: string;
+    seriesLabel?: string;
+    publishedAt: string;
+    dateLabel: string;
+    summary: string;
+    thumbnailUrl: string;
+  }
+
+  let cachedVideos: { fetchedAt: number; items: CachedShowVideo[] } | null = null;
+
+  const decodeXmlEntities = (value: string): string =>
+    value
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex) =>
+        String.fromCodePoint(parseInt(hex, 16))
+      )
+      .replace(/&#(\d+);/g, (_m, num) => String.fromCodePoint(parseInt(num, 10)));
+
+  const formatRomanianDate = (isoDate: string): string => {
+    const parsed = new Date(isoDate);
+    if (Number.isNaN(parsed.getTime())) return '';
+    return new Intl.DateTimeFormat('ro-RO', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'Europe/Bucharest',
+    }).format(parsed);
+  };
+
+  const cleanEpisodeSummary = (rawDescription: string): string => {
+    const cleaned = decodeXmlEntities(rawDescription)
+      .replace(/#[^\s#]+/g, ' ')
+      .replace(/https?:\/\/\S+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (cleaned.length <= 240) return cleaned;
+    const truncated = cleaned.slice(0, 240);
+    const lastSpace = truncated.lastIndexOf(' ');
+    return `${(lastSpace > 140 ? truncated.slice(0, lastSpace) : truncated).trim()}…`;
+  };
+
+  const splitEpisodeTitle = (rawTitle: string): { title: string; seriesLabel?: string } => {
+    const decoded = decodeXmlEntities(rawTitle).replace(/\s+/g, ' ').trim();
+    const parts = decoded.split(/\s+-\s+/).map((part) => part.trim()).filter(Boolean);
+    if (parts.length >= 3) {
+      return {
+        title: parts[0],
+        seriesLabel: parts.slice(2).join(' · '),
+      };
+    }
+    if (parts.length === 2) {
+      return {
+        title: parts[0],
+        seriesLabel: parts[1],
+      };
+    }
+    return { title: decoded };
+  };
+
+  app.get('/api/shows/de-vorba-cu-iisus/videos', async (_req: Request, res: Response) => {
+    if (cachedVideos && Date.now() - cachedVideos.fetchedAt < FEED_CACHE_TTL_MS) {
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.json({ videos: cachedVideos.items });
+      return;
+    }
+
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
+      const upstream = await fetch(
+        `https://www.youtube.com/feeds/videos.xml?channel_id=${DE_VORBA_CHANNEL_ID}`,
+        { signal: controller.signal }
+      );
+      clearTimeout(timeout);
+
+      if (!upstream.ok) {
+        throw new Error(`Feed HTTP ${upstream.status}`);
+      }
+
+      const xml = await upstream.text();
+      const entries = [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map((m) => m[1]);
+
+      const items: CachedShowVideo[] = [];
+      for (const entry of entries) {
+        const id = (entry.match(/<yt:videoId>([^<]+)<\/yt:videoId>/) || [])[1]?.trim() || '';
+        if (!VIDEO_ID_PATTERN.test(id)) continue;
+
+        const rawTitle = (entry.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '';
+        const publishedAt = (entry.match(/<published>([^<]+)<\/published>/) || [])[1]?.trim() || '';
+        const rawDesc =
+          (entry.match(/<media:description>([\s\S]*?)<\/media:description>/) || [])[1] || '';
+
+        const { title, seriesLabel } = splitEpisodeTitle(rawTitle);
+        items.push({
+          id,
+          title,
+          seriesLabel,
+          publishedAt,
+          dateLabel: formatRomanianDate(publishedAt),
+          summary: cleanEpisodeSummary(rawDesc),
+          thumbnailUrl: `/api/shows/de-vorba-cu-iisus/thumbnail/${id}`,
+        });
+      }
+
+      if (items.length === 0) {
+        throw new Error('Empty episode feed');
+      }
+
+      cachedVideos = { fetchedAt: Date.now(), items };
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.json({ videos: items });
+    } catch {
+      if (cachedVideos) {
+        res.setHeader('Cache-Control', 'public, max-age=60');
+        res.json({ videos: cachedVideos.items });
+        return;
+      }
+      res.status(503).json({ error: 'Lista de episoade nu a putut fi actualizată momentan.' });
+    }
+  });
+
+  app.get('/api/shows/de-vorba-cu-iisus/thumbnail/:videoId', async (req: Request, res: Response) => {
+    const rawId = typeof req.params.videoId === 'string' ? req.params.videoId.trim() : '';
+    if (!VIDEO_ID_PATTERN.test(rawId)) {
+      res.status(400).end();
+      return;
+    }
+
+    const candidates = [
+      `https://i.ytimg.com/vi/${rawId}/maxresdefault.jpg`,
+      `https://i.ytimg.com/vi/${rawId}/hqdefault.jpg`,
+    ];
+
+    for (const url of candidates) {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 6000);
+        const upstream = await fetch(url, { signal: controller.signal });
+        clearTimeout(timeout);
+
+        const contentType = upstream.headers.get('content-type') || '';
+        if (!upstream.ok || !contentType.startsWith('image/')) {
+          continue;
+        }
+
+        const buffer = Buffer.from(await upstream.arrayBuffer());
+        res.setHeader('Content-Type', contentType);
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+        res.send(buffer);
+        return;
+      } catch {
+        continue;
+      }
+    }
+
+    res.status(404).end();
+  });
+
+  // Fallback JSON pentru orice altă rută /api necunoscută
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ error: 'Endpoint inexistent.' });
+  });
+
+  if (!IS_PRODUCTION) {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(__dirname, 'dist');
+    app.use(express.static(distDir, { index: false }));
+    app.use((_req: Request, res: Response) => {
+      const indexPath = path.join(distDir, 'index.html');
+      if (fs.existsSync(indexPath)) {
+        res.sendFile(indexPath);
+      } else {
+        res.status(404).send('Aplicația nu a fost compilată încă.');
+      }
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Lumina Vie TV server activ pe http://0.0.0.0:${PORT}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error('Eroare la pornirea serverului:', err);
+  process.exit(1);
+});

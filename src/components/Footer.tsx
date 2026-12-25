@@ -1,0 +1,127 @@
+import { Mail, MessageCircle, Phone } from 'lucide-react';
+import { ORGANIZATION } from '../data/siteData';
+import { Link } from '../lib/router';
+import { Logo } from './Logo';
+
+const FOOTER_QUICK_LINKS = [
+  { label: 'TV Live', path: '/tv-live' },
+  { label: 'Emisiuni', path: '/emisiuni' },
+  { label: 'Știri', path: '/stiri' },
+  { label: 'Program TV', path: '/program-tv' },
+  { label: 'Aplicația Android', path: '/aplicatie' },
+  { label: 'Despre noi', path: '/despre-noi' },
+  { label: 'Implică-te', path: '/implica-te' },
+  { label: 'Donează', path: '/doneaza' },
+];
+
+export function Footer() {
+  return (
+    <footer className="bg-[#101D35] text-white">
+      <div className="mx-auto max-w-[1380px] px-4 pb-12 pt-16 sm:px-6 lg:px-8 lg:pt-20">
+        <div className="grid gap-12 border-b border-white/12 pb-14 md:grid-cols-2 lg:grid-cols-12">
+          {/* Coloana 1: Identitate */}
+          <div className="lg:col-span-5">
+            <Link to="/" className="inline-flex rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8A96B]">
+              <Logo variant="light" />
+            </Link>
+            <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-white/75">
+              Evanghelia Domnului Isus Hristos, transmisă cu adevăr, dragoste și credință.
+              {` ${ORGANIZATION.tagline}`}
+            </p>
+            <p className="mt-5 text-[13px] text-white/60">
+              {ORGANIZATION.legalName} · CUI {ORGANIZATION.cui}
+            </p>
+          </div>
+
+          {/* Coloana 2: Navigare rapidă */}
+          <div className="lg:col-span-3">
+            <h2 className="text-[13px] font-semibold tracking-[0.08em] text-[#C8A96B] uppercase">
+              Navigare rapidă
+            </h2>
+            <ul className="mt-5 space-y-3">
+              {FOOTER_QUICK_LINKS.map((link) => (
+                <li key={link.path}>
+                  <Link
+                    to={link.path}
+                    className="text-[14px] text-white/78 transition-colors duration-150 hover:text-white"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Coloana 3: Date de contact */}
+          <div className="lg:col-span-4">
+            <h2 className="text-[13px] font-semibold tracking-[0.08em] text-[#C8A96B] uppercase">
+              Contact
+            </h2>
+            <ul className="mt-5 space-y-3.5 text-[14px] text-white/80">
+              <li>
+                <a
+                  href={`mailto:${ORGANIZATION.email}`}
+                  className="inline-flex items-center gap-2.5 transition-colors hover:text-white"
+                >
+                  <Mail className="h-4 w-4 text-[#C8A96B] shrink-0" />
+                  <span>{ORGANIZATION.email}</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={ORGANIZATION.phoneHref}
+                  className="inline-flex items-center gap-2.5 tabular-nums transition-colors hover:text-white"
+                >
+                  <Phone className="h-4 w-4 text-[#C8A96B] shrink-0" />
+                  <span>{ORGANIZATION.phone}</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={ORGANIZATION.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2.5 tabular-nums transition-colors hover:text-white"
+                >
+                  <MessageCircle className="h-4 w-4 text-[#C8A96B] shrink-0" />
+                  <span>WhatsApp: {ORGANIZATION.whatsappDisplay}</span>
+                </a>
+              </li>
+            </ul>
+            <div className="mt-6">
+              <Link
+                to="/contact"
+                className="inline-flex items-center border-b border-[#C8A96B]/60 pb-0.5 text-[14px] font-medium text-[#C8A96B] transition-colors hover:border-[#C8A96B] hover:text-white"
+              >
+                Trimite un mesaj echipei
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* Subsol legal */}
+        <div className="flex flex-col gap-5 pt-8 text-[13px] text-white/65 md:flex-row md:items-end md:justify-between">
+          <div className="space-y-1">
+            <p className="text-white/82">{ORGANIZATION.tagline}</p>
+            <p>{ORGANIZATION.copyright}</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <Link
+              to="/politica-de-confidentialitate"
+              className="transition-colors hover:text-white"
+            >
+              Politica de confidențialitate
+            </Link>
+            <Link
+              to="/termeni-si-conditii"
+              className="transition-colors hover:text-white"
+            >
+              Termeni și condiții
+            </Link>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
