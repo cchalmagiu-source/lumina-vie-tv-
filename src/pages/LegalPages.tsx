@@ -26,8 +26,9 @@ export function PrivacyPolicyPage() {
             </h2>
             <p className="mt-3">
               Website-ul <strong>{ORGANIZATION.brandName}</strong> este administrat de{' '}
-              <strong>{ORGANIZATION.legalName}</strong> (CUI {ORGANIZATION.cui}). Ne poți
-              contacta pentru orice solicitare legată de confidențialitate la{' '}
+              <strong>{ORGANIZATION.legalName}</strong> (CUI {ORGANIZATION.cui}, sediul social:{' '}
+              {ORGANIZATION.address}). Ne poți contacta pentru orice solicitare legată de
+              confidențialitate la{' '}
               <a
                 href={`mailto:${ORGANIZATION.email}`}
                 className="font-medium text-[#101D35] underline decoration-[#C8A96B] underline-offset-4"
@@ -70,10 +71,11 @@ export function PrivacyPolicyPage() {
               4. Donații și plăți
             </h2>
             <p className="mt-3">
-              În prezent, donațiile se realizează prin transfer bancar direct către conturile
-              oficiale ale asociației la {ORGANIZATION.bankName}. După activarea plăților cu
-              cardul, procesarea se va face exclusiv prin furnizorul securizat Stripe, fără ca
-              datele cardului să fie stocate pe serverele noastre.
+              Donațiile se realizează prin transfer bancar direct către conturile oficiale ale
+              asociației la {ORGANIZATION.bankName} sau online cu cardul prin procesatorul
+              securizat <strong>Stripe</strong>. Datele cardului sunt prelucrate exclusiv de
+              Stripe, în conformitate cu standardele PCI-DSS și 3D Secure, și nu sunt stocate
+              pe serverele noastre.
             </p>
           </section>
 
@@ -116,10 +118,11 @@ export function TermsPage() {
               1. Scopul platformei
             </h2>
             <p className="mt-3">
-              Website-ul <strong>{ORGANIZATION.brandName}</strong> are scop informativ,
-              educativ și misionar, oferind acces gratuit la prezentarea emisiunilor,
-              programul TV, informațiile despre proiect și modalitățile de implicare sau
-              susținere a lucrării.
+              Website-ul <strong>{ORGANIZATION.brandName}</strong> este administrat de{' '}
+              <strong>{ORGANIZATION.legalName}</strong> (CUI {ORGANIZATION.cui}, sediul social:{' '}
+              {ORGANIZATION.address}) și are scop informativ, educativ și misionar, oferind
+              acces gratuit la prezentarea emisiunilor, programul TV, informațiile despre
+              proiect și modalitățile de implicare sau susținere a lucrării.
             </p>
           </section>
 
@@ -154,6 +157,69 @@ export function TermsPage() {
               Depunem eforturi constante pentru ca programul TV, datele bancare și informațiile
               de contact să fie actualizate și corecte. Pentru orice nelămurire, ne poți
               contacta la {ORGANIZATION.email} sau la {ORGANIZATION.phone}.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-[21px] font-semibold text-[#101D35]">
+              5. Politica de livrare / prestare
+            </h2>
+            <p className="mt-3">
+              Sumele achitate prin intermediul platformei reprezintă donații voluntare pentru
+              susținerea activității non-profit a <strong>{ORGANIZATION.legalName}</strong>{' '}
+              ({ORGANIZATION.brandName}). Pentru donații nu se aplică livrarea fizică de bunuri.
+              Confirmarea electronică a tranzacției se transmite pe adresa de email furnizată de
+              donator imediat după autorizarea plății de către procesatorul Stripe.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-[21px] font-semibold text-[#101D35]">
+              6. Politica de anulare și rambursare
+            </h2>
+            <p className="mt-3">
+              Donațiile sunt contribuții voluntare și, în mod obișnuit, sunt nerambursabile. În
+              situația unei erori tehnice (de exemplu, debitare dublă sau introducerea accidentală
+              a unei sume eronate), donatorul poate solicita anularea și returnarea sumei în
+              termen de 14 zile calendaristice printr-un email trimis la{' '}
+              <a
+                href={`mailto:${ORGANIZATION.email}`}
+                className="font-medium text-[#101D35] underline decoration-[#C8A96B] underline-offset-4"
+              >
+                {ORGANIZATION.email}
+              </a>
+              , precizând data, suma și referința tranzacției. După verificare, suma este
+              returnată pe același card utilizat la plată într-un interval de 48 de ore până la
+              30 de zile lucrătoare, în funcție de banca emitentă.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-[21px] font-semibold text-[#101D35]">
+              7. Soluționarea alternativă a litigiilor
+            </h2>
+            <p className="mt-3">
+              Pentru orice sesizare legată de tranzacțiile online, ne poți scrie la{' '}
+              {ORGANIZATION.email}. Informații oficiale privind soluționarea alternativă și
+              online a litigiilor sunt disponibile pe{' '}
+              <a
+                href="https://anpc.ro/ce-este-sal/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-[#101D35] underline decoration-[#C8A96B] underline-offset-4"
+              >
+                ANPC – SAL
+              </a>{' '}
+              și pe{' '}
+              <a
+                href="https://ec.europa.eu/consumers/odr"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-[#101D35] underline decoration-[#C8A96B] underline-offset-4"
+              >
+                platforma europeană SOL
+              </a>
+              .
             </p>
           </section>
         </div>

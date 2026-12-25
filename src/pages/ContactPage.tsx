@@ -1,4 +1,4 @@
-import { Globe, Mail, MessageCircle, Phone } from 'lucide-react';
+import { Globe, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { ContactForm } from '../components/ContactForm';
 import { PageHeader } from '../components/PageHeader';
 import { Reveal } from '../components/Reveal';
@@ -103,10 +103,11 @@ export function ContactPage() {
 
                 <div className="py-4">
                   <dt className="text-[12px] font-medium tracking-[0.06em] text-[#5B6270] uppercase">
-                    Adresă fizică
+                    Sediu social
                   </dt>
-                  <dd className="mt-1.5 text-[14px] text-[#5B6270]">
-                    {ORGANIZATION.addressNote}
+                  <dd className="mt-1.5 flex items-start gap-2.5 text-[15px] font-medium leading-relaxed text-[#101D35]">
+                    <MapPin className="mt-1 h-4 w-4 shrink-0 text-[#8E6F35]" />
+                    <span>{ORGANIZATION.address}</span>
                   </dd>
                 </div>
               </dl>

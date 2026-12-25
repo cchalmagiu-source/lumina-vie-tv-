@@ -31,6 +31,9 @@ export function Footer() {
             <p className="mt-5 text-[13px] text-white/60">
               {ORGANIZATION.legalName} · CUI {ORGANIZATION.cui}
             </p>
+            <p className="mt-1.5 text-[13px] text-white/60">
+              {ORGANIZATION.address}
+            </p>
           </div>
 
           {/* Coloana 2: Navigare rapidă */}
@@ -101,9 +104,14 @@ export function Footer() {
 
         {/* Subsol legal */}
         <div className="flex flex-col gap-5 pt-8 text-[13px] text-white/65 md:flex-row md:items-end md:justify-between">
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <p className="text-white/82">{ORGANIZATION.tagline}</p>
             <p>{ORGANIZATION.copyright}</p>
+            <p className="text-[12px] tracking-[0.04em] text-white/55">
+              Plăți securizate online prin <span className="text-white/75">Stripe</span> ·{' '}
+              <span className="text-white/75">Visa</span> ·{' '}
+              <span className="text-white/75">Mastercard</span>
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
@@ -119,6 +127,22 @@ export function Footer() {
             >
               Termeni și condiții
             </Link>
+            <a
+              href="https://anpc.ro/ce-este-sal/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-white"
+            >
+              ANPC – SAL
+            </a>
+            <a
+              href="https://ec.europa.eu/consumers/odr"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-white"
+            >
+              SOL
+            </a>
           </div>
         </div>
       </div>

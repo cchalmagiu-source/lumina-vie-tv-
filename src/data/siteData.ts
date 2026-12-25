@@ -85,7 +85,8 @@ export const ORGANIZATION = {
   website: 'https://luminavietv.ro/',
   tagline: 'O televiziune creștină nondenominațională, pentru toți oamenii.',
   copyright: '© Asociația Centru Creștin Hălmagiu. Toate drepturile rezervate.',
-  addressNote: 'Adresa fizică nu este încă disponibilă.',
+  address: 'Calea Moților 108, Hălmagiu, jud. Arad, cod poștal 317160',
+  addressNote: 'Calea Moților 108, Hălmagiu, jud. Arad, cod poștal 317160',
   livePendingMessage: 'Emisia live se pregătește. Urmărește emisiunile noastre.',
 };
 
