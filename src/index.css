@@ -120,6 +120,22 @@
   animation: heroRise 680ms var(--ease-cinema) both;
 }
 
+@keyframes heroBannerProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.hero-banner-progress {
+  animation-name: heroBannerProgress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+
 /* ==========================================================================
    Microanimație buton & confirmare copiere
    ========================================================================== */

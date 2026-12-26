@@ -2,12 +2,20 @@ import { ArrowRight, HeartHandshake, Radio } from 'lucide-react';
 import { AndroidAppPromoSection } from '../components/AndroidAppPromoSection';
 import { FeaturedShowSpotlight } from '../components/FeaturedShowSpotlight';
 import { HeroSection } from '../components/HeroSection';
+import { HomeEmbeddedPlayer } from '../components/HomeEmbeddedPlayer';
+import { HomeIntroVideoPopup } from '../components/HomeIntroVideoPopup';
 import { NewsSection } from '../components/NewsSection';
 import { Reveal } from '../components/Reveal';
 import { ScheduleSection } from '../components/ScheduleSection';
 import { ShowCard } from '../components/ShowCard';
 import { VisionTimeline } from '../components/VisionTimeline';
-import { ORGANIZATION, SHOWS, VOLUNTEER_AREAS } from '../data/siteData';
+import {
+  HOME_INTRO_VIDEO_URL,
+  ORGANIZATION,
+  SHOWS,
+  VOLUNTEER_AREAS,
+} from '../data/siteData';
+import { useWakeLock } from '../hooks/useWakeLock';
 import { Link, usePageSeo } from '../lib/router';
 
 export function HomePage() {
@@ -17,10 +25,19 @@ export function HomePage() {
     '/'
   );
 
+  // Menține ecranul telefonului activ cât timp pagina principală este deschisă
+  useWakeLock(true);
+
   return (
     <div>
-      {/* 1. Hero Section */}
+      {/* Popup video fullscreen (5s redare obligatorie înainte de închidere) */}
+      <HomeIntroVideoPopup videoUrl={HOME_INTRO_VIDEO_URL} />
+
+      {/* 1. Bannere rotative (schimbare la 5 secunde) */}
       <HeroSection />
+
+      {/* 1b. Player video încorporat imediat sub banner */}
+      <HomeEmbeddedPlayer />
 
       {/* Bandă liniștită pentru starea transmisiei LIVE */}
       <section

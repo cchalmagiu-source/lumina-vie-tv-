@@ -70,6 +70,103 @@ export const STUDIO_IMAGE = {
   alt: 'Studio modern de televiziune Lumina Vie TV luminat natural de razele calde ale dimineții',
 };
 
+export interface HeroBannerItem {
+  id: string;
+  image: string;
+  imageAlt: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  primaryCtaLabel: string;
+  primaryCtaTo: string;
+  secondaryCtaLabel: string;
+  secondaryCtaTo: string;
+  objectPosition?: string;
+}
+
+/**
+ * Bannere rotative pentru prima pagină (schimbare automată la 5 secunde).
+ */
+export const HERO_BANNERS: HeroBannerItem[] = [
+  {
+    id: 'lumina-speranta',
+    image: HERO_IMAGE.src,
+    imageAlt: HERO_IMAGE.alt,
+    title: 'Lumina care aduce speranță în fiecare casă.',
+    subtitle: 'O televiziune creștină nondenominațională, pentru toți oamenii',
+    description:
+      'Evanghelia Domnului Isus Hristos, transmisă cu adevăr, dragoste și credință.',
+    primaryCtaLabel: 'Urmărește TV Live',
+    primaryCtaTo: '/tv-live',
+    secondaryCtaLabel: 'Susține misiunea',
+    secondaryCtaTo: '/doneaza',
+    objectPosition: 'object-center',
+  },
+  {
+    id: 'cuvant-pace',
+    image: '/src/assets/images/news_bible_study_1798273689700.jpg',
+    imageAlt: 'Sfânta Scriptură deschisă în lumină caldă naturală, semn al păcii și înțelepciunii',
+    title: 'Cuvântul care aduce pace și direcție.',
+    subtitle: 'Lumina care aduce speranță prin învățătură biblică zilnică',
+    description:
+      'Devoționale și emisiuni întemeiate pe Sfânta Scriptură, pentru fiecare zi.',
+    primaryCtaLabel: 'De vorbă cu Iisus',
+    primaryCtaTo: '/emisiuni/de-vorba-cu-iisus',
+    secondaryCtaLabel: 'Vezi emisiunile',
+    secondaryCtaTo: '/emisiuni',
+    objectPosition: 'object-center',
+  },
+  {
+    id: 'rugaciune-familie',
+    image: '/src/assets/images/news_family_prayer_1798273691719.jpg',
+    imageAlt: 'Familie unită în rugăciune în lumina caldă a căminului',
+    title: 'Rugăciune și nădejde pentru fiecare familie.',
+    subtitle: 'Lumina care aduce speranță în inimile celor dragi',
+    description:
+      'Programe curate, pline de căldură și încurajare, potrivite pentru toată casa.',
+    primaryCtaLabel: 'Program TV',
+    primaryCtaTo: '/program-tv',
+    secondaryCtaLabel: 'Scrie-ne',
+    secondaryCtaTo: '/contact',
+    objectPosition: 'object-center',
+  },
+  {
+    id: 'marturii-vii',
+    image: '/src/assets/images/news_worship_gathering_1798273689246.jpg',
+    imageAlt: 'Comunitate creștină adunată în închinare și părtășie',
+    title: 'Mărturii reale despre credință vie.',
+    subtitle: 'Lumina care aduce speranță prin vieți transformate',
+    description:
+      'Oameni adevărați care povestesc cum Dumnezeu lucrează și astăzi cu putere și har.',
+    primaryCtaLabel: 'Descoperă Supranatural',
+    primaryCtaTo: '/emisiuni/supranatural',
+    secondaryCtaLabel: 'Știri creștine',
+    secondaryCtaTo: '/stiri',
+    objectPosition: 'object-center',
+  },
+  {
+    id: 'televiziune-gratuita',
+    image: '/src/assets/images/news_monastery_sunrise_1798273709901.jpg',
+    imageAlt: 'Răsărit liniștit peste dealurile României, simbol al speranței și al unui nou început',
+    title: 'O lumină aprinsă gratuit pentru toți.',
+    subtitle: 'Lumina care aduce speranță în România și pretutindeni',
+    description:
+      'Emisia online, studioul și programele pregătite pentru a rămâne gratuite pentru fiecare privitor.',
+    primaryCtaLabel: 'Urmărește TV Live',
+    primaryCtaTo: '/tv-live',
+    secondaryCtaLabel: 'Susține misiunea',
+    secondaryCtaTo: '/doneaza',
+    objectPosition: 'object-center',
+  },
+];
+
+/**
+ * URL-ul clipului video popup pentru pagina de pornire (ex: '/assets/videos/intro.mp4' sau link direct HTTPS MP4).
+ * Rămâne gol până când este furnizat clipul oficial; popup-ul se activează automat odată completat.
+ */
+export const HOME_INTRO_VIDEO_URL = '';
+
+
 export const ORGANIZATION = {
   brandName: 'Lumina Vie TV',
   legalName: 'Asociația Centru Creștin Hălmagiu',

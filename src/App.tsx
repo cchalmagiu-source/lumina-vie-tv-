@@ -1,4 +1,5 @@
 import { ArrowLeft } from 'lucide-react';
+import { AndroidApkBanner } from './components/AndroidApkBanner';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -80,6 +81,7 @@ function AppShell() {
         </div>
       </main>
       <Footer />
+      <AndroidApkBanner />
       <OfflineIndicator />
     </div>
   );
