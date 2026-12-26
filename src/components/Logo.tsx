@@ -7,14 +7,14 @@ export function Logo({ variant = 'dark', className = '' }: LogoProps) {
   const isLight = variant === 'light';
 
   return (
-    <span className={`inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 ${className}`}>
+    <span className={`inline-flex items-center gap-2 whitespace-nowrap shrink-0 sm:gap-2.5 ${className}`}>
       <svg
         width="28"
         height="28"
         viewBox="0 0 36 36"
         fill="none"
         aria-hidden="true"
-        className="shrink-0"
+        className="h-6 w-6 shrink-0 sm:h-7 sm:w-7"
       >
         <circle
           cx="18"
@@ -33,7 +33,7 @@ export function Logo({ variant = 'dark', className = '' }: LogoProps) {
         <circle cx="18" cy="14.5" r="1.4" fill="#C8A96B" />
       </svg>
       <span
-        className={`font-serif text-[19px] font-semibold tracking-[-0.015em] ${
+        className={`font-serif text-[16.5px] font-semibold tracking-[-0.015em] sm:text-[19px] ${
           isLight ? 'text-white' : 'text-[#101D35]'
         }`}
       >

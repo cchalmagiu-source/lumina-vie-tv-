@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { HeartHandshake, Menu, X } from 'lucide-react';
 import { NAV_LINKS, ORGANIZATION } from '../data/siteData';
 import { Link, useRouter } from '../lib/router';
 import { Logo } from './Logo';
@@ -35,6 +35,8 @@ export function Header() {
     return path === linkPath || path.startsWith(`${linkPath}/`);
   };
 
+  const isDonateActive = isActive('/doneaza');
+
   return (
     <header
       className={`sticky top-0 z-50 w-full transition-[background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -43,20 +45,41 @@ export function Header() {
           : 'border-b border-[#E6E3DC]/70 bg-[#FAFAF8]/92 backdrop-blur-sm'
       }`}
     >
-      <div className="mx-auto flex h-[68px] max-w-[1380px] items-center justify-between gap-4 px-4 sm:px-6 lg:gap-6 lg:px-8">
-        {/* Logo stânga */}
-        <Link
-          to="/"
-          aria-label={`${ORGANIZATION.brandName} – Acasă`}
-          className="rounded-sm transition-opacity duration-200 hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8A96B]"
-        >
-          <Logo />
-        </Link>
+      <div className="mx-auto flex h-[68px] max-w-[1380px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:gap-4 lg:px-6 xl:gap-6 xl:px-8">
+        {/* Logo + Buton fixat „Susține și tu · Donează” imediat lângă Logo */}
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3.5 lg:gap-3 xl:gap-4">
+          <Link
+            to="/"
+            aria-label={`${ORGANIZATION.brandName} – Acasă`}
+            className="shrink-0 rounded-sm transition-opacity duration-200 hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8A96B]"
+          >
+            <Logo />
+          </Link>
+
+          <Link
+            to="/doneaza"
+            aria-label="Susține și tu – Donează pentru Lumina Vie TV"
+            className={`btn-premium inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-md bg-[#CC6F3E] px-2.5 py-1.5 text-white shadow-[0_4px_14px_-6px_rgba(204,111,62,0.7)] transition-all hover:bg-[#B85F31] hover:shadow-[0_6px_18px_-6px_rgba(204,111,62,0.85)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8A96B] sm:min-h-[39px] sm:px-3.5 sm:py-2 lg:px-3 xl:px-4 ${
+              isDonateActive ? 'ring-2 ring-[#C8A96B]/80 ring-offset-1 ring-offset-[#FAFAF8]' : ''
+            }`}
+          >
+            <HeartHandshake className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
+            <span className="flex flex-col leading-none sm:hidden">
+              <span className="text-[9.5px] font-medium tracking-[0.01em] text-white/92">
+                Susține și tu
+              </span>
+              <span className="mt-0.5 text-[12px] font-bold">Donează</span>
+            </span>
+            <span className="hidden whitespace-nowrap text-[12.5px] font-semibold tracking-[-0.005em] sm:inline lg:text-[12px] xl:text-[13.5px]">
+              Susține și tu · Donează
+            </span>
+          </Link>
+        </div>
 
         {/* Navigare desktop */}
         <nav
           aria-label="Navigare principală"
-          className="hidden items-center gap-3 lg:flex xl:gap-5"
+          className="hidden items-center gap-2.5 lg:flex xl:gap-4"
         >
           {NAV_LINKS.map((link) => {
             const active = isActive(link.path);
@@ -64,7 +87,7 @@ export function Header() {
               <Link
                 key={link.path}
                 to={link.path}
-                className={`group/nav relative whitespace-nowrap shrink-0 py-1.5 text-[13.5px] font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8A96B] xl:text-[14px] ${
+                className={`group/nav relative whitespace-nowrap shrink-0 py-1.5 text-[12.5px] font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8A96B] xl:text-[13.5px] ${
                   active ? 'text-[#101D35]' : 'text-[#5B6270] hover:text-[#101D35]'
                 }`}
               >
@@ -80,22 +103,15 @@ export function Header() {
           })}
         </nav>
 
-        {/* Acțiune principală și meniu mobil */}
-        <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-          <Link
-            to="/doneaza"
-            className="btn-premium hidden items-center justify-center whitespace-nowrap shrink-0 rounded-md bg-[#CC6F3E] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#B85F31] hover:shadow-[0_6px_18px_-8px_rgba(204,111,62,0.65)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8A96B] sm:inline-flex"
-          >
-            Donează
-          </Link>
-
+        {/* Meniu mobil */}
+        <div className="flex shrink-0 items-center lg:hidden">
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-controls="mobile-navigation"
             aria-label={mobileOpen ? 'Închide meniul' : 'Deschide meniul'}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-md text-[#101D35] transition-[background-color,transform] duration-200 hover:bg-[#F2F0EA] active:scale-95 focus-visible:outline-2 focus-visible:outline-[#C8A96B] lg:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[#101D35] transition-[background-color,transform] duration-200 hover:bg-[#F2F0EA] active:scale-95 focus-visible:outline-2 focus-visible:outline-[#C8A96B] sm:h-11 sm:w-11"
           >
             <span className="relative h-5 w-5">
               <Menu
