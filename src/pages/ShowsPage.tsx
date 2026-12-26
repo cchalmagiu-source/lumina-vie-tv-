@@ -19,7 +19,7 @@ export function ShowsPage() {
     <div>
       <PageHeader
         kicker="Grila editorială"
-        title="Emisiunile noastre"
+        title="Emisiuni"
         description="Fiecare emisiune este gândită să aducă lumină, discernământ biblic și speranță autentică prin mărturii reale și mesajul Evangheliei."
         breadcrumbLabel="Emisiuni"
       />

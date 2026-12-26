@@ -74,7 +74,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 2. Emisiunile noastre */}
+      {/* 2. Emisiuni */}
       <section className="mx-auto max-w-[1380px] px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-26">
         <Reveal className="flex flex-col justify-between gap-6 border-b border-[#E6E3DC] pb-8 md:flex-row md:items-end">
           <div className="max-w-2xl">
@@ -82,7 +82,7 @@ export function HomePage() {
               Grila editorială
             </p>
             <h2 className="mt-2.5 text-[clamp(1.85rem,3vw,2.6rem)] font-medium leading-[1.15] tracking-[-0.02em] text-[#101D35]">
-              Emisiunile noastre
+              Emisiuni
             </h2>
             <p className="mt-3 text-[16px] leading-relaxed text-[#5B6270]">
               Programe dedicate mărturiilor reale, învățăturii biblice și adevărului
