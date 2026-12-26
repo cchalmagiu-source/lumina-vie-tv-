@@ -2,6 +2,7 @@ import { ArrowRight, HeartHandshake, Radio } from 'lucide-react';
 import { AndroidAppPromoSection } from '../components/AndroidAppPromoSection';
 import { FeaturedShowSpotlight } from '../components/FeaturedShowSpotlight';
 import { HeroSection } from '../components/HeroSection';
+import { HomeBibleStudiesSection } from '../components/HomeBibleStudiesSection';
 import { HomeEmbeddedPlayer } from '../components/HomeEmbeddedPlayer';
 import { HomeIntroVideoPopup } from '../components/HomeIntroVideoPopup';
 import { NewsSection } from '../components/NewsSection';
@@ -39,10 +40,13 @@ export function HomePage() {
       {/* 1b. Player video încorporat imediat sub banner */}
       <HomeEmbeddedPlayer />
 
+      {/* 2. Studii Biblice (imediat sub player — maximum 3 materiale + Vezi toate studiile) */}
+      <HomeBibleStudiesSection />
+
       {/* Bandă liniștită pentru starea postului TV */}
       <section
         id="live-notice"
-        className="scroll-mt-[68px] border-b border-[#E6E3DC] bg-white"
+        className="scroll-mt-[68px] border-b border-[#E6E3DC] bg-[#FAFAF8]"
       >
         <div className="mx-auto flex max-w-[1380px] flex-col items-start justify-between gap-4 px-4 py-5 sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -74,7 +78,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 2. Emisiuni */}
+      {/* 3. Emisiuni (prima emisiune: De vorbă cu Iisus) */}
       <section className="mx-auto max-w-[1380px] px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-26">
         <Reveal className="flex flex-col justify-between gap-6 border-b border-[#E6E3DC] pb-8 md:flex-row md:items-end">
           <div className="max-w-2xl">
@@ -99,7 +103,9 @@ export function HomePage() {
         </Reveal>
 
         {(() => {
-          const featuredVideoShow = SHOWS.find((show) => show.hasVideoGallery);
+          const featuredVideoShow =
+            SHOWS.find((show) => show.slug === 'de-vorba-cu-iisus') ??
+            SHOWS.find((show) => show.hasVideoGallery);
           const gridShows = SHOWS.filter((show) => show.id !== featuredVideoShow?.id);
           return (
             <div className="mt-10 space-y-8">
@@ -120,7 +126,7 @@ export function HomePage() {
         })()}
       </section>
 
-      {/* 3. Program TV */}
+      {/* 4. Program TV */}
       <section className="border-y border-[#E6E3DC] bg-white">
         <div className="mx-auto max-w-[1380px] px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
           <Reveal className="mb-10 max-w-2xl">

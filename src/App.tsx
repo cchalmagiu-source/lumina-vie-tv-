@@ -4,9 +4,15 @@ import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { FloatingShareButton } from './components/SocialShare';
+import {
+  FloatingLiveMiniPlayer,
+  LiveTvPlayerProvider,
+} from './context/LiveTvPlayerContext';
 import { Link, RouterProvider, useRouter } from './lib/router';
 import { AboutPage } from './pages/AboutPage';
+import { AdminPage } from './pages/AdminPage';
 import { AndroidAppPage } from './pages/AndroidAppPage';
+import { BibleStudiesPage } from './pages/BibleStudiesPage';
 import { ContactPage } from './pages/ContactPage';
 import { DonatePage } from './pages/DonatePage';
 import { HomePage } from './pages/HomePage';
@@ -53,6 +59,7 @@ function AppRoutes() {
     const slug = path.replace('/emisiuni/', '').split('/')[0];
     return <ShowDetailPage slug={slug} />;
   }
+  if (path === '/studii-biblice') return <BibleStudiesPage />;
   if (path === '/stiri') return <NewsPage />;
   if (path.startsWith('/stiri/')) {
     const slug = path.replace('/stiri/', '').split('/')[0];
@@ -64,6 +71,7 @@ function AppRoutes() {
   if (path === '/implica-te') return <VolunteerPage />;
   if (path === '/doneaza') return <DonatePage />;
   if (path === '/contact') return <ContactPage />;
+  if (path === '/admin') return <AdminPage />;
   if (path === '/politica-de-confidentialitate') return <PrivacyPolicyPage />;
   if (path === '/termeni-si-conditii') return <TermsPage />;
 
@@ -82,6 +90,7 @@ function AppShell() {
         </div>
       </main>
       <Footer />
+      <FloatingLiveMiniPlayer />
       <FloatingShareButton />
       <AndroidApkBanner />
       <OfflineIndicator />
@@ -92,7 +101,9 @@ function AppShell() {
 export default function App() {
   return (
     <RouterProvider>
-      <AppShell />
+      <LiveTvPlayerProvider>
+        <AppShell />
+      </LiveTvPlayerProvider>
     </RouterProvider>
   );
 }

@@ -26,6 +26,18 @@ import {
   startNewsScheduler,
 } from './server/newsEngine.ts';
 import { loadOffensiveTermsDb } from './server/offensiveTerms.ts';
+import {
+  claimInitialAdminPassword,
+  createAdminBearerToken,
+  createBibleStudy,
+  deleteBibleStudy,
+  getAdminAuthStatus,
+  getAdminBibleStudies,
+  getPublicBibleStudies,
+  updateBibleStudy,
+  verifyAdminBearerToken,
+  verifyAdminPassword,
+} from './server/bibleStudiesStore.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -737,6 +749,134 @@ async function startServer() {
     const mode = req.body?.mode === 'daily_fill' ? 'daily_fill' : 'bi_hourly';
     const result = await runNewsRefreshBatch(mode);
     res.json(result);
+  });
+
+  // =========================================================================
+  // Studii Biblice (BibleTalk.tv · CC BY-NC-SA 4.0) & Administrare securizată
+  // =========================================================================
+
+  const adminLoginAttempts = new Map<string, number[]>();
+
+  const isRequestAdminAuthorized = (req: Request): boolean => {
+    const authHeader = req.headers.authorization;
+    if (verifyAdminBearerToken(authHeader)) return true;
+    const googleUser = verifySessionToken(authHeader);
+    return Boolean(googleUser && isModerationAdmin(googleUser));
+  };
+
+  app.get('/api/bible-studies', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    res.json(getPublicBibleStudies());
+  });
+
+  app.get('/api/admin/status', (req: Request, res: Response) => {
+    const status = getAdminAuthStatus();
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ...status,
+      authenticated: isRequestAdminAuthorized(req),
+    });
+  });
+
+  app.post('/api/admin/setup', (req: Request, res: Response) => {
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const result = claimInitialAdminPassword(password);
+    if (!result.ok) {
+      res.status(result.status).json({ error: result.error });
+      return;
+    }
+    res.status(201).json({ token: result.token });
+  });
+
+  app.post('/api/admin/login', (req: Request, res: Response) => {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const recent = (adminLoginAttempts.get(ip) || []).filter(
+      (ts) => now - ts < 15 * 60 * 1000
+    );
+    if (recent.length >= 10) {
+      res.status(429).json({
+        error: 'Prea multe încercări de autentificare. Încearcă din nou în câteva minute.',
+      });
+      return;
+    }
+
+    const status = getAdminAuthStatus();
+    if (!status.configured) {
+      res.status(409).json({
+        error: 'Parola de administrare nu este configurată încă. Setează parola inițială.',
+      });
+      return;
+    }
+
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (!verifyAdminPassword(password)) {
+      recent.push(now);
+      adminLoginAttempts.set(ip, recent);
+      res.status(401).json({ error: 'Parola de administrare este incorectă.' });
+      return;
+    }
+
+    adminLoginAttempts.delete(ip);
+    res.json({ token: createAdminBearerToken() });
+  });
+
+  app.get('/api/admin/bible-studies', (req: Request, res: Response) => {
+    if (!isRequestAdminAuthorized(req)) {
+      res.status(401).json({ error: 'Autentificare de administrator necesară.' });
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(getAdminBibleStudies());
+  });
+
+  app.post('/api/admin/bible-studies', (req: Request, res: Response) => {
+    if (!isRequestAdminAuthorized(req)) {
+      res.status(401).json({ error: 'Autentificare de administrator necesară.' });
+      return;
+    }
+    const result = createBibleStudy(req.body || {});
+    if (!result.ok) {
+      res.status(400).json({ error: result.error });
+      return;
+    }
+    res.status(201).json({ item: result.item, data: getAdminBibleStudies() });
+  });
+
+  app.patch('/api/admin/bible-studies/:id', (req: Request, res: Response) => {
+    if (!isRequestAdminAuthorized(req)) {
+      res.status(401).json({ error: 'Autentificare de administrator necesară.' });
+      return;
+    }
+    const id = String(req.params.id || '').trim();
+    if (!id || id.length > 100 || !/^[a-z0-9-]+$/i.test(id)) {
+      res.status(400).json({ error: 'Identificator invalid.' });
+      return;
+    }
+    const result = updateBibleStudy(id, req.body || {});
+    if (!result.ok) {
+      res.status(result.status ?? 400).json({ error: result.error });
+      return;
+    }
+    res.json({ item: result.item, data: getAdminBibleStudies() });
+  });
+
+  app.delete('/api/admin/bible-studies/:id', (req: Request, res: Response) => {
+    if (!isRequestAdminAuthorized(req)) {
+      res.status(401).json({ error: 'Autentificare de administrator necesară.' });
+      return;
+    }
+    const id = String(req.params.id || '').trim();
+    if (!id || id.length > 100 || !/^[a-z0-9-]+$/i.test(id)) {
+      res.status(400).json({ error: 'Identificator invalid.' });
+      return;
+    }
+    const result = deleteBibleStudy(id);
+    if (!result.ok) {
+      res.status(result.status).json({ error: result.error });
+      return;
+    }
+    res.json({ ok: true, data: getAdminBibleStudies() });
   });
 
   // Fallback JSON pentru orice altă rută /api necunoscută

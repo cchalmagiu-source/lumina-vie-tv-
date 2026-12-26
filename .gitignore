@@ -13,6 +13,8 @@ android-app/local.properties
 *.jks
 *.keystore
 data/moderation-alerts.json
+data/admin-auth.json
 data/audio/
+
 
 

@@ -188,6 +188,12 @@ export function Footer() {
             >
               SOL
             </a>
+            <Link
+              to="/admin"
+              className="text-white/55 transition-colors hover:text-white"
+            >
+              Administrare
+            </Link>
           </div>
         </div>
       </div>

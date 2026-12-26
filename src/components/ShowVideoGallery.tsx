@@ -103,7 +103,7 @@ export function ShowVideoGallery({
 
   const embedUrl = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(
     activeVideo.id
-  )}?autoplay=1&rel=0&iv_load_policy=3&playsinline=1&color=white&cc_load_policy=0`;
+  )}?autoplay=1&rel=0&iv_load_policy=3&playsinline=1&color=white&hl=ro&cc_lang_pref=ro&cc_load_policy=1`;
 
   return (
     <div ref={playerAnchorRef} className="scroll-mt-[84px] space-y-12">

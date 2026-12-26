@@ -235,9 +235,23 @@ export function formatAllBankDetailsText(): string {
 
 export const SHOWS: ShowItem[] = [
   {
+    id: 'de-vorba-cu-iisus',
+    slug: 'de-vorba-cu-iisus',
+    orderNumber: '01',
+    title: 'De vorbă cu Iisus',
+    shortDescription: 'Meditații și devoționale zilnice pentru suflet, rugăciune și familie.',
+    editorialOverview:
+      'O serie caldă de devoționale video zilnice, bazate pe Sfânta Scriptură, gândite să aducă liniște, discernământ și încurajare în viața de zi cu zi și în familie. Episoadele sunt prezentate cu acordul realizatorilor și se actualizează automat.',
+    themes: ['Devoțional zilnic', 'Rugăciune și familie', 'Cuvântul lui Dumnezeu'],
+    image: '/src/assets/images/show_de_vorba_cu_iisus_1798016127174.jpg',
+    imageAlt: 'Biblia deschisă pe o masă de lemn lângă o ceașcă de ceai și un microfon în lumina caldă a dimineții, pentru emisiunea De vorbă cu Iisus',
+    hasVideoGallery: true,
+    imageObjectPosition: 'object-center',
+  },
+  {
     id: 'supranatural',
     slug: 'supranatural',
-    orderNumber: '01',
+    orderNumber: '02',
     title: 'Supranatural',
     shortDescription: 'Mărturii reale, care arată că Dumnezeu lucrează și astăzi.',
     editorialOverview:
@@ -251,7 +265,7 @@ export const SHOWS: ShowItem[] = [
   {
     id: 'lumina-vie',
     slug: 'lumina-vie',
-    orderNumber: '02',
+    orderNumber: '03',
     title: 'Lumina Vie',
     shortDescription: 'Evanghelia Mântuitorului Isus Hristos, așa cum este.',
     editorialOverview:
@@ -265,7 +279,7 @@ export const SHOWS: ShowItem[] = [
   {
     id: 'din-intuneric-la-lumina',
     slug: 'din-intuneric-la-lumina',
-    orderNumber: '03',
+    orderNumber: '04',
     title: 'Din întuneric la lumină',
     shortDescription: 'Oameni salvați de Dumnezeu își povestesc viața schimbată.',
     editorialOverview:
@@ -279,7 +293,7 @@ export const SHOWS: ShowItem[] = [
   {
     id: 'calea-adevarul-si-viata',
     slug: 'calea-adevarul-si-viata',
-    orderNumber: '04',
+    orderNumber: '05',
     title: 'Calea, Adevărul și Viața',
     shortDescription: 'Minunile lui Isus și pașii simpli, biblici, spre mântuire.',
     editorialOverview:
@@ -293,7 +307,7 @@ export const SHOWS: ShowItem[] = [
   {
     id: 'adevarul-despre-erezii',
     slug: 'adevarul-despre-erezii',
-    orderNumber: '05',
+    orderNumber: '06',
     title: 'Adevărul despre erezii',
     shortDescription: 'Adevărul se spune cu dragoste.',
     editorialOverview:
@@ -305,7 +319,7 @@ export const SHOWS: ShowItem[] = [
   {
     id: 'marturii-si-miracole',
     slug: 'marturii-si-miracole',
-    orderNumber: '06',
+    orderNumber: '07',
     title: 'Mărturii și miracole',
     shortDescription: 'Interviuri cu oameni vindecați și salvați de Dumnezeu.',
     editorialOverview:
@@ -315,20 +329,6 @@ export const SHOWS: ShowItem[] = [
     imageAlt: 'Moderatoarea emisiunii Mărturii și miracole intervievând un invitat în atmosfera caldă a studioului',
     broadcastTime: '11:00',
     periodLabel: 'Dimineață',
-  },
-  {
-    id: 'de-vorba-cu-iisus',
-    slug: 'de-vorba-cu-iisus',
-    orderNumber: '07',
-    title: 'De vorbă cu Iisus',
-    shortDescription: 'Meditații și devoționale zilnice pentru suflet, rugăciune și familie.',
-    editorialOverview:
-      'O serie caldă de devoționale video zilnice, bazate pe Sfânta Scriptură, gândite să aducă liniște, discernământ și încurajare în viața de zi cu zi și în familie. Episoadele sunt prezentate cu acordul realizatorilor și se actualizează automat.',
-    themes: ['Devoțional zilnic', 'Rugăciune și familie', 'Cuvântul lui Dumnezeu'],
-    image: '/src/assets/images/show_de_vorba_cu_iisus_1798016127174.jpg',
-    imageAlt: 'Biblia deschisă pe o masă de lemn lângă o ceașcă de ceai și un microfon în lumina caldă a dimineții, pentru emisiunea De vorbă cu Iisus',
-    hasVideoGallery: true,
-    imageObjectPosition: 'object-center',
   },
 ];
 
@@ -493,6 +493,7 @@ export const NAV_LINKS = [
   { label: 'Acasă', path: '/' },
   { label: 'TV Live', path: '/tv-live' },
   { label: 'Emisiuni', path: '/emisiuni' },
+  { label: 'Studii Biblice', path: '/studii-biblice' },
   { label: 'Știri', path: '/stiri' },
   { label: 'Program TV', path: '/program-tv' },
   { label: 'Despre noi', path: '/despre-noi' },
@@ -598,4 +599,25 @@ export const ANDROID_APP = {
     },
   ] as AndroidInstallStep[],
 };
+
+/**
+ * Transmisiune TV externă încorporată direct din sursa publică oficială
+ * (fără copiere, proxying sau retransmisie proprie) pe durata construcției studioului Lumina Vie TV.
+ */
+export const EXTERNAL_LIVE_TV = {
+  channelName: 'Rapture Ready TV',
+  broadcasterName: 'Eternity Ready LLC',
+  partnerName: 'RaptureReady.com',
+  sourceUrl: 'https://raptureready.tv/rapture-ready-tv',
+  embedUrl: 'https://raptureready.tv/rapture-ready-tv?player=1',
+  sourceDomain: 'raptureready.tv',
+  languageLabel: 'Limba engleză · 24/7',
+  shortDescription:
+    'Transmisiune creștină externă (24/7) încărcată direct din playerul oficial încorporabil Rapture Ready TV / Eternity Ready.',
+  legalDisclaimer:
+    'Acest cadru încorporează direct playerul oficial Rapture Ready TV (raptureready.tv/rapture-ready-tv?player=1), fără copiere, stocare, modificare sau retransmisie din partea Lumina Vie TV. Toate drepturile de autor, mărcile și conținutul aparțin exclusiv Rapture Ready TV / Eternity Ready LLC.',
+  takedownNotice:
+    'Dacă deținătorul drepturilor solicită eliminarea acestui cadru încorporat, ne poate contacta la info@luminavietv.ro pentru retragere imediată.',
+};
+
 

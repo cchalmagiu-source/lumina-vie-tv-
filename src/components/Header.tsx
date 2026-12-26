@@ -56,7 +56,7 @@ export function Header() {
         {/* Navigare desktop */}
         <nav
           aria-label="Navigare principală"
-          className="hidden items-center gap-5 lg:flex xl:gap-7"
+          className="hidden items-center gap-4 lg:flex xl:gap-6"
         >
           {NAV_LINKS.map((link) => {
             const active = isActive(link.path);
