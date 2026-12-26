@@ -33,21 +33,28 @@ export function ShowVideoGallery({
 
   useEffect(() => {
     let active = true;
-    fetch('/api/shows/de-vorba-cu-iisus/videos')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { videos?: ShowVideoItem[] } | null) => {
-        if (!active || !data?.videos || data.videos.length === 0) return;
-        setVideos(data.videos);
-        setActiveId((prev) =>
-          data.videos!.some((item) => item.id === prev) ? prev : data.videos![0].id
-        );
-      })
-      .catch(() => {
-        // Păstrăm lista locală verificată dacă actualizarea automată e temporar indisponibilă
-      });
+
+    const loadVideos = () => {
+      fetch('/api/shows/de-vorba-cu-iisus/videos')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { videos?: ShowVideoItem[] } | null) => {
+          if (!active || !data?.videos || data.videos.length === 0) return;
+          setVideos(data.videos);
+          setActiveId((prev) =>
+            data.videos!.some((item) => item.id === prev) ? prev : data.videos![0].id
+          );
+        })
+        .catch(() => {
+          // Păstrăm lista locală verificată dacă actualizarea automată e temporar indisponibilă
+        });
+    };
+
+    loadVideos();
+    window.addEventListener('online', loadVideos);
 
     return () => {
       active = false;
+      window.removeEventListener('online', loadVideos);
     };
   }, []);
 

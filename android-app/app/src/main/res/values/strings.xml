@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LuminaVieTV</string>
+    <string name="offline_banner">Ești offline — se afișează ultima versiune salvată local. Emisia live și donațiile cu cardul necesită internet.</string>
+    <string name="reconnected_banner">Conexiunea a revenit. Actualizăm pagina…</string>
+    <string name="download_started">Descărcarea a început…</string>
+    <string name="download_blocked">Descărcarea a fost blocată: sunt permise doar linkuri securizate (HTTPS).</string>
+    <string name="open_external_error">Nu am putut deschide linkul extern pe acest dispozitiv.</string>
+    <string name="ssl_error_message">Conexiune nesigură blocată pentru protecția datelor tale.</string>
+</resources>

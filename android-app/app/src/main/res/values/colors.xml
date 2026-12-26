@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="navy">#101D35</color>
+    <color name="alabaster">#FAFAF8</color>
+    <color name="gold">#C8A96B</color>
+    <color name="terracotta">#CC6F3E</color>
+    <color name="hairline">#E6E3DC</color>
+    <color name="white">#FFFFFF</color>
+</resources>

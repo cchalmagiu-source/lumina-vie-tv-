@@ -1,6 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { Link, RouterProvider, useRouter } from './lib/router';
 import { AboutPage } from './pages/AboutPage';
 import { AndroidAppPage } from './pages/AndroidAppPage';
@@ -74,6 +75,7 @@ function AppShell() {
         </div>
       </main>
       <Footer />
+      <OfflineIndicator />
     </div>
   );
 }

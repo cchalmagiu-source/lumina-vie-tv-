@@ -2,6 +2,7 @@ import { Mail, MessageCircle, Phone } from 'lucide-react';
 import { ORGANIZATION } from '../data/siteData';
 import { Link } from '../lib/router';
 import { Logo } from './Logo';
+import { PWAInstallButton } from './PWAInstallButton';
 
 const FOOTER_QUICK_LINKS = [
   { label: 'TV Live', path: '/tv-live' },
@@ -91,13 +92,14 @@ export function Footer() {
                 </a>
               </li>
             </ul>
-            <div className="mt-6">
+            <div className="mt-6 flex flex-wrap items-center gap-4">
               <Link
                 to="/contact"
                 className="inline-flex items-center border-b border-[#C8A96B]/60 pb-0.5 text-[14px] font-medium text-[#C8A96B] transition-colors hover:border-[#C8A96B] hover:text-white"
               >
                 Trimite un mesaj echipei
               </Link>
+              <PWAInstallButton />
             </div>
           </div>
         </div>
