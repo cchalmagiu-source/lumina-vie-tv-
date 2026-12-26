@@ -67,8 +67,37 @@ export default defineConfig(() => {
           skipWaiting: true,
           runtimeCaching: [
             {
-              urlPattern: /^\/api\/(stripe|create-checkout-session|checkout-session-status)/,
+              urlPattern: /^\/api\/(stripe|create-checkout-session|checkout-session-status|auth\/)/,
               handler: 'NetworkOnly',
+            },
+            {
+              urlPattern: /^\/api\/news\/[^/]+\/audio$/,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'lumina-vie-news-audio',
+                expiration: {
+                  maxEntries: 25,
+                  maxAgeSeconds: 60 * 60 * 24 * 7,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /^\/api\/news(\/[^/]+)?$/,
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'lumina-vie-news-api',
+                networkTimeoutSeconds: 4,
+                expiration: {
+                  maxEntries: 30,
+                  maxAgeSeconds: 60 * 60 * 24 * 3,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
             },
             {
               urlPattern: /^\/api\/shows\/de-vorba-cu-iisus\/videos$/,

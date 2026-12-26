@@ -10,6 +10,7 @@ import { DonatePage } from './pages/DonatePage';
 import { HomePage } from './pages/HomePage';
 import { PrivacyPolicyPage, TermsPage } from './pages/LegalPages';
 import { LiveTvPage } from './pages/LiveTvPage';
+import { NewsDetailPage } from './pages/NewsDetailPage';
 import { NewsPage } from './pages/NewsPage';
 import { SchedulePage } from './pages/SchedulePage';
 import { ShowDetailPage } from './pages/ShowDetailPage';
@@ -51,6 +52,10 @@ function AppRoutes() {
     return <ShowDetailPage slug={slug} />;
   }
   if (path === '/stiri') return <NewsPage />;
+  if (path.startsWith('/stiri/')) {
+    const slug = path.replace('/stiri/', '').split('/')[0];
+    return <NewsDetailPage slug={slug} />;
+  }
   if (path === '/program-tv') return <SchedulePage />;
   if (path === '/despre-noi') return <AboutPage />;
   if (path === '/aplicatie') return <AndroidAppPage />;

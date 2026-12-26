@@ -4,6 +4,28 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Stripe from 'stripe';
+import crypto from 'node:crypto';
+import {
+  checkCommentRateLimit,
+  createSessionToken,
+  getPublicGoogleClientId,
+  isGoogleAuthConfigured,
+  isModerationAdmin,
+  moderateCommentWithAI,
+  reportMaliciousComment,
+  verifyGoogleCredential,
+  verifySessionToken,
+} from './server/authAndAlerts.ts';
+import {
+  addApprovedComment,
+  generateOrGetArticleAudio,
+  getArticleTitleBySlug,
+  getPublicArticleBySlug,
+  getPublicNewsFeed,
+  runNewsRefreshBatch,
+  startNewsScheduler,
+} from './server/newsEngine.ts';
+import { loadOffensiveTermsDb } from './server/offensiveTerms.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -511,6 +533,210 @@ async function startServer() {
     res.status(404).end();
   });
 
+  /**
+   * 6. Știri creștine generate și comentate original de AI, cu lectură audio naturală,
+   * autentificare Google pentru comentarii, moderare AI și alerte email.
+   */
+  const SAFE_SLUG_PATTERN = /^[a-z0-9-]{3,100}$/;
+
+  // Inițializează baza de date cu termeni ofensatori în context religios
+  loadOffensiveTermsDb();
+
+  app.get('/api/news', (_req: Request, res: Response) => {
+    const feed = getPublicNewsFeed();
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ...feed,
+      googleAuthEnabled: isGoogleAuthConfigured(),
+      googleClientId: getPublicGoogleClientId(),
+    });
+  });
+
+  app.get('/api/news/:slug', (req: Request, res: Response) => {
+    const slug = typeof req.params.slug === 'string' ? req.params.slug.trim() : '';
+    if (!SAFE_SLUG_PATTERN.test(slug)) {
+      res.status(400).json({ error: 'Articol invalid.' });
+      return;
+    }
+
+    const article = getPublicArticleBySlug(slug);
+    if (!article) {
+      res.status(404).json({ error: 'Articolul nu a fost găsit.' });
+      return;
+    }
+
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      article,
+      googleAuthEnabled: isGoogleAuthConfigured(),
+      googleClientId: getPublicGoogleClientId(),
+    });
+  });
+
+  app.get('/api/news/:slug/audio', async (req: Request, res: Response) => {
+    const slug = typeof req.params.slug === 'string' ? req.params.slug.trim() : '';
+    if (!SAFE_SLUG_PATTERN.test(slug)) {
+      res.status(400).json({ error: 'Articol invalid.' });
+      return;
+    }
+
+    try {
+      const wavPath = await generateOrGetArticleAudio(slug);
+      res.setHeader('Content-Type', 'audio/wav');
+      res.setHeader('Cache-Control', 'public, max-age=604800');
+      res.sendFile(wavPath);
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Lectura audio nu a putut fi pregătită momentan.';
+      res.status(503).json({ error: message });
+    }
+  });
+
+  app.post('/api/auth/google', async (req: Request, res: Response) => {
+    if (!isGoogleAuthConfigured()) {
+      res.status(503).json({
+        error: 'Autentificarea cu Google nu este configurată încă pe server.',
+      });
+      return;
+    }
+
+    const body = req.body as Record<string, unknown> | null;
+    const credential = typeof body?.credential === 'string' ? body.credential.trim() : '';
+    if (!credential) {
+      res.status(400).json({ error: 'Tokenul de autentificare Google lipsește.' });
+      return;
+    }
+
+    const user = await verifyGoogleCredential(credential);
+    if (!user) {
+      res.status(401).json({ error: 'Contul Google nu a putut fi verificat.' });
+      return;
+    }
+
+    const sessionToken = createSessionToken(user);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      token: sessionToken,
+      user: {
+        name: user.name,
+        email: user.email,
+        picture: user.picture,
+        isAdmin: isModerationAdmin(user),
+      },
+    });
+  });
+
+  app.post('/api/news/:slug/comments', async (req: Request, res: Response) => {
+    const slug = typeof req.params.slug === 'string' ? req.params.slug.trim() : '';
+    if (!SAFE_SLUG_PATTERN.test(slug)) {
+      res.status(400).json({ error: 'Articol invalid.' });
+      return;
+    }
+
+    const user = verifySessionToken(req.headers.authorization);
+    if (!user) {
+      res.status(401).json({
+        error: 'Pentru a posta un comentariu este necesar să te conectezi cu contul Google.',
+      });
+      return;
+    }
+
+    const rate = checkCommentRateLimit(user.sub);
+    if (!rate.allowed) {
+      res.status(429).json({ error: rate.message });
+      return;
+    }
+
+    const body = req.body as Record<string, unknown> | null;
+    const rawText = typeof body?.text === 'string' ? body.text.replace(/\s+/g, ' ').trim() : '';
+    if (rawText.length < 4) {
+      res.status(400).json({ error: 'Comentariul este prea scurt.' });
+      return;
+    }
+    if (rawText.length > 1000) {
+      res.status(400).json({ error: 'Comentariul nu poate depăși 1000 de caractere.' });
+      return;
+    }
+
+    const articleTitle = getArticleTitleBySlug(slug);
+    if (!articleTitle) {
+      res.status(404).json({ error: 'Articolul nu a fost găsit.' });
+      return;
+    }
+
+    try {
+      const moderation = await moderateCommentWithAI(rawText, articleTitle);
+
+      if (moderation.decision === 'approve') {
+        const createdAt = new Date().toISOString();
+        const saved = addApprovedComment(slug, {
+          id: crypto.randomUUID(),
+          authorName: user.name,
+          authorPicture: user.picture,
+          text: rawText,
+          createdAt,
+          createdAtRo: new Intl.DateTimeFormat('ro-RO', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            timeZone: 'Europe/Bucharest',
+          }).format(new Date(createdAt)),
+        });
+        res.status(201).json({
+          status: 'approved',
+          comment: saved,
+          message: 'Comentariul tău a fost aprobat și publicat.',
+        });
+        return;
+      }
+
+      if (moderation.decision === 'reject_malicious') {
+        await reportMaliciousComment({
+          articleSlug: slug,
+          articleTitle,
+          user,
+          commentText: rawText,
+          moderation,
+        });
+        res.status(422).json({
+          status: 'rejected',
+          message:
+            'Comentariul nu a fost acceptat deoarece conține expresii ofensatoare, necuviincioase sau neinteligibile în contextul comunității.',
+        });
+        return;
+      }
+
+      res.status(422).json({
+        status: 'rejected_quality',
+        message:
+          'Mesajul nu a putut fi înțeles clar. Te rugăm să îl reformulezi respectuos în limba română.',
+      });
+    } catch (err) {
+      res.status(503).json({
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Moderarea comentariului nu este disponibilă momentan.',
+      });
+    }
+  });
+
+  app.post('/api/news/refresh', async (req: Request, res: Response) => {
+    const user = verifySessionToken(req.headers.authorization);
+    if (!user || !isModerationAdmin(user)) {
+      res.status(403).json({ error: 'Acțiune permisă doar administratorilor.' });
+      return;
+    }
+
+    const mode = req.body?.mode === 'daily_fill' ? 'daily_fill' : 'bi_hourly';
+    const result = await runNewsRefreshBatch(mode);
+    res.json(result);
+  });
+
   // Fallback JSON pentru orice altă rută /api necunoscută
   app.use('/api', (_req: Request, res: Response) => {
     res.status(404).json({ error: 'Endpoint inexistent.' });
@@ -538,6 +764,7 @@ async function startServer() {
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Lumina Vie TV server activ pe http://0.0.0.0:${PORT}`);
+    startNewsScheduler();
   });
 }
 

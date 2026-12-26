@@ -5,7 +5,7 @@ import { usePageSeo } from '../lib/router';
 export function NewsPage() {
   usePageSeo(
     'Știri creștine',
-    'Știri din România și din lume, adunate și prezentate în limba română pe Lumina Vie TV.',
+    'Știri creștine din România și din lume, prezentate pe scurt cu comentariu original și lectură audio pe Lumina Vie TV.',
     '/stiri'
   );
 
@@ -14,7 +14,7 @@ export function NewsPage() {
       <PageHeader
         kicker="Actualitate"
         title="Știri creștine"
-        description="Știri din România și din lume, adunate și prezentate în limba română."
+        description="Știri creștine din România și din lume, prezentate pe scurt (1–2 minute citire), cu comentariu original și lectură audio."
         breadcrumbLabel="Știri"
       />
 

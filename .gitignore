@@ -12,4 +12,7 @@ android-app/app/build/
 android-app/local.properties
 *.jks
 *.keystore
+data/moderation-alerts.json
+data/audio/
+
 

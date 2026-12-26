@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Newspaper } from 'lucide-react';
-import { NewsArticle } from '../data/siteData';
+import { ArrowRight, Newspaper, RefreshCw } from 'lucide-react';
 import { Link } from '../lib/router';
-import { fetchChristianNews, NewsFeedResponse } from '../services/newsApi';
+import { fetchChristianNews, NewsFeedResponse, PublicNewsArticle } from '../services/newsApi';
 import { NewsCard } from './NewsCard';
 
 interface NewsSectionProps {
@@ -16,42 +15,59 @@ export function NewsSection({ showAllLink = false, limit }: NewsSectionProps) {
 
   useEffect(() => {
     let mounted = true;
-    fetchChristianNews().then((result) => {
-      if (mounted) {
-        setFeed(result);
-        setLoading(false);
-      }
-    });
+
+    const loadFeed = () => {
+      fetchChristianNews().then((result) => {
+        if (mounted) {
+          setFeed(result);
+          setLoading(false);
+        }
+      });
+    };
+
+    loadFeed();
+    window.addEventListener('online', loadFeed);
+
     return () => {
       mounted = false;
+      window.removeEventListener('online', loadFeed);
     };
   }, []);
 
-  const articles: NewsArticle[] =
+  const articles: PublicNewsArticle[] =
     feed?.articles && limit ? feed.articles.slice(0, limit) : feed?.articles || [];
 
   if (loading) {
     return (
       <div className="rounded-lg border border-[#E6E3DC] bg-white p-10 text-center">
-        <p className="text-[15px] text-[#5B6270]">Se încarcă fluxul de știri...</p>
+        <p className="text-[15px] text-[#5B6270]">Se încarcă știrile creștine...</p>
       </div>
     );
   }
 
   if (articles.length === 0) {
+    const isInitializing = feed?.status === 'initializing' || feed?.isRefreshing;
     return (
       <div className="rounded-lg border border-[#E6E3DC] bg-white p-8 sm:p-12">
         <div className="mx-auto flex max-w-2xl flex-col items-start gap-5 sm:flex-row sm:items-center">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-[#F2F0EA] text-[#101D35]">
-            <Newspaper className="h-5 w-5" />
+            {isInitializing ? (
+              <RefreshCw className="h-5 w-5 animate-spin text-[#8E6F35]" />
+            ) : (
+              <Newspaper className="h-5 w-5" />
+            )}
           </div>
           <div className="flex-1">
             <h3 className="text-[19px] font-semibold text-[#101D35]">
-              Secțiune pregătită pentru integrarea știrilor reale
+              {isInitializing
+                ? 'Pregătim ediția zilnică de știri creștine'
+                : 'Fluxul de știri este pregătit'}
             </h3>
             <p className="mt-2 text-[15px] leading-relaxed text-[#5B6270]">
-              {feed?.message ||
-                'Știrile din România și din lume vor fi afișate automat aici odată cu conectarea sursei oficiale de știri. Nu afișăm articole demonstrative ca știri reale.'}
+              {isInitializing
+                ? 'Redacția noastră automată caută acum știri reale de pe site-uri creștine de încredere și pregătește comentarii originale în limba română. Revino peste câteva momente.'
+                : feed?.message ||
+                  'Articolele vor fi generate automat pe server imediat ce serviciul AI este disponibil. Nu afișăm știri fictive.'}
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-5">
               {showAllLink && (
