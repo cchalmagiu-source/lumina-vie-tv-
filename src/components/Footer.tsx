@@ -7,6 +7,8 @@ import { PWAInstallButton } from './PWAInstallButton';
 const FOOTER_QUICK_LINKS = [
   { label: 'TV Live', path: '/tv-live' },
   { label: 'Emisiuni', path: '/emisiuni' },
+  { label: 'Studii Biblice', path: '/studii-biblice' },
+  { label: 'Rugăciune și Mărturii', path: '/rugaciune-si-marturii' },
   { label: 'Știri', path: '/stiri' },
   { label: 'Program TV', path: '/program-tv' },
   { label: 'Aplicația Android', path: '/aplicatie' },

@@ -38,6 +38,13 @@ import {
   verifyAdminBearerToken,
   verifyAdminPassword,
 } from './server/bibleStudiesStore.ts';
+import {
+  createPublicSubmission,
+  deleteAdminSubmission,
+  getAdminSubmissions,
+  getPublicApprovedTestimonies,
+  updateAdminSubmission,
+} from './server/prayerAndTestimoniesStore.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -877,6 +884,90 @@ async function startServer() {
       return;
     }
     res.json({ ok: true, data: getAdminBibleStudies() });
+  });
+
+  // =========================================================================
+  // Cereri de rugăciune (private implicit) și Mărturii (aprobare admin)
+  // =========================================================================
+
+  const submissionAttempts = new Map<string, number[]>();
+
+  app.get('/api/prayer-testimonies/public', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'public, max-age=30');
+    res.json(getPublicApprovedTestimonies());
+  });
+
+  app.post('/api/prayer-testimonies', (req: Request, res: Response) => {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const recent = (submissionAttempts.get(ip) || []).filter(
+      (ts) => now - ts < 15 * 60 * 1000
+    );
+    if (recent.length >= 6) {
+      res.status(429).json({
+        error: 'Ai trimis mai multe mesaje într-un timp scurt. Te rugăm să încerci din nou peste câteva minute.',
+      });
+      return;
+    }
+
+    const result = createPublicSubmission(req.body || {});
+    if (!result.ok) {
+      res.status(result.status ?? 400).json({ error: result.error });
+      return;
+    }
+
+    recent.push(now);
+    submissionAttempts.set(ip, recent);
+    res.status(201).json({
+      id: result.id,
+      type: result.type,
+      message: result.messageRo,
+    });
+  });
+
+  app.get('/api/admin/prayer-testimonies', (req: Request, res: Response) => {
+    if (!isRequestAdminAuthorized(req)) {
+      res.status(401).json({ error: 'Autentificare de administrator necesară.' });
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(getAdminSubmissions());
+  });
+
+  app.patch('/api/admin/prayer-testimonies/:id', (req: Request, res: Response) => {
+    if (!isRequestAdminAuthorized(req)) {
+      res.status(401).json({ error: 'Autentificare de administrator necesară.' });
+      return;
+    }
+    const id = String(req.params.id || '').trim();
+    if (!id || id.length > 60 || !/^[a-z0-9-]+$/i.test(id)) {
+      res.status(400).json({ error: 'Identificator invalid.' });
+      return;
+    }
+    const result = updateAdminSubmission(id, req.body || {});
+    if (!result.ok) {
+      res.status(result.status).json({ error: result.error });
+      return;
+    }
+    res.json({ item: result.item, data: getAdminSubmissions() });
+  });
+
+  app.delete('/api/admin/prayer-testimonies/:id', (req: Request, res: Response) => {
+    if (!isRequestAdminAuthorized(req)) {
+      res.status(401).json({ error: 'Autentificare de administrator necesară.' });
+      return;
+    }
+    const id = String(req.params.id || '').trim();
+    if (!id || id.length > 60 || !/^[a-z0-9-]+$/i.test(id)) {
+      res.status(400).json({ error: 'Identificator invalid.' });
+      return;
+    }
+    const result = deleteAdminSubmission(id);
+    if (!result.ok) {
+      res.status(result.status).json({ error: result.error });
+      return;
+    }
+    res.json({ ok: true, data: getAdminSubmissions() });
   });
 
   // Fallback JSON pentru orice altă rută /api necunoscută

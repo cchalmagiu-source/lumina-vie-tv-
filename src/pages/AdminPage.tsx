@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  HeartHandshake,
   Home,
   Lock,
   LogOut,
@@ -15,8 +16,13 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { AdminPrayerTestimoniesPanel } from '../components/AdminPrayerTestimoniesPanel';
 import { PageHeader } from '../components/PageHeader';
 import { Link, usePageSeo } from '../lib/router';
+import {
+  AdminSubmissionsResponse,
+  fetchAdminSubmissions,
+} from '../services/prayerTestimoniesApi';
 import {
   AdminAuthStatusResponse,
   AdminBibleStudiesResponse,
@@ -98,8 +104,12 @@ export function AdminPage() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [authSubmitting, setAuthSubmitting] = useState(false);
 
+  const [activeTab, setActiveTab] = useState<'studies' | 'prayers'>('studies');
   const [data, setData] = useState<AdminBibleStudiesResponse | null>(null);
   const [loadingData, setLoadingData] = useState(false);
+  const [submissionsData, setSubmissionsData] =
+    useState<AdminSubmissionsResponse | null>(null);
+  const [loadingSubmissions, setLoadingSubmissions] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error';
     text: string;
@@ -120,6 +130,16 @@ export function AdminPage() {
       );
   }, []);
 
+  const refreshSubmissions = (token: string) => {
+    setLoadingSubmissions(true);
+    fetchAdminSubmissions(token)
+      .then((resp) => setSubmissionsData(resp))
+      .catch(() => {
+        // Erorile de autentificare sunt gestionate pe fluxul principal
+      })
+      .finally(() => setLoadingSubmissions(false));
+  };
+
   useEffect(() => {
     if (!adminToken) return;
     setLoadingData(true);
@@ -136,6 +156,8 @@ export function AdminPage() {
         setAdminToken(null);
       })
       .finally(() => setLoadingData(false));
+
+    refreshSubmissions(adminToken);
   }, [adminToken]);
 
   const categories = data?.categories ?? FALLBACK_BIBLE_STUDY_CATEGORIES;
@@ -272,8 +294,8 @@ export function AdminPage() {
     <div>
       <PageHeader
         kicker="Panou de administrare"
-        title="Gestionare studii biblice"
-        description="Selectează, verifică licența și aprobă manual fiecare studiu biblic din BibleTalk.tv înainte de publicarea pe site."
+        title="Administrare Lumina Vie TV"
+        description="Gestionează studiile biblice BibleTalk.tv, cererile private de rugăciune și aprobarea mărturiilor înainte de publicare."
         breadcrumbLabel="Administrare"
       />
 
@@ -291,7 +313,7 @@ export function AdminPage() {
                     : 'Autentificare administrator'}
                 </h2>
                 <p className="text-[13px] text-[#5B6270]">
-                  Acces protejat pentru gestionarea studiilor biblice.
+                  Acces protejat pentru studii biblice, rugăciuni și mărturii.
                 </p>
               </div>
             </div>
@@ -372,51 +394,117 @@ export function AdminPage() {
           </div>
         ) : (
           <div className="space-y-8">
-            {/* Bară de acțiuni și rezumat editorial */}
-            <div className="flex flex-col justify-between gap-4 rounded-lg border border-[#E6E3DC] bg-white p-5 sm:flex-row sm:items-center sm:p-6">
-              <div>
-                <p className="inline-flex items-center gap-2 text-[12.5px] font-semibold tracking-[0.08em] text-[#8E6F35] uppercase">
+            {/* Navigare secțiuni panou administrare */}
+            <div className="flex flex-col justify-between gap-3 rounded-lg border border-[#E6E3DC] bg-white p-3 sm:flex-row sm:items-center sm:p-3.5">
+              <div
+                role="tablist"
+                aria-label="Secțiuni administrare"
+                className="flex flex-wrap items-center gap-2"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'studies'}
+                  onClick={() => setActiveTab('studies')}
+                  className={`inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-md px-4 text-[13.5px] font-semibold transition-colors ${
+                    activeTab === 'studies'
+                      ? 'bg-[#101D35] text-white'
+                      : 'bg-[#FAFAF8] text-[#5B6270] hover:bg-[#F2F0EA] hover:text-[#101D35]'
+                  }`}
+                >
                   <BookOpen className="h-4 w-4" />
-                  <span>Publicare controlată · Sursa: BibleTalk.tv</span>
-                </p>
-                <h2 className="mt-1 font-serif text-[24px] font-medium text-[#101D35]">
-                  Gestionare studii biblice
-                </h2>
-                <p className="mt-1 text-[13.5px] text-[#5B6270]">
-                  {data?.stats.weeklyRecommendation ??
-                    'Recomandare editorială: publică maximum 1 material nou pe săptămână, după verificarea individuală a licenței.'}
-                </p>
+                  <span>Gestionare studii biblice</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'prayers'}
+                  onClick={() => setActiveTab('prayers')}
+                  className={`inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-md px-4 text-[13.5px] font-semibold transition-colors ${
+                    activeTab === 'prayers'
+                      ? 'bg-[#101D35] text-white'
+                      : 'bg-[#FAFAF8] text-[#5B6270] hover:bg-[#F2F0EA] hover:text-[#101D35]'
+                  }`}
+                >
+                  <HeartHandshake className="h-4 w-4" />
+                  <span>Cereri de rugăciune și mărturii</span>
+                  {submissionsData &&
+                    submissionsData.counts.prayersUnread +
+                      submissionsData.counts.testimoniesPending >
+                      0 && (
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11.5px] font-bold ${
+                          activeTab === 'prayers'
+                            ? 'bg-[#CC6F3E] text-white'
+                            : 'bg-[#CC6F3E]/15 text-[#CC6F3E]'
+                        }`}
+                      >
+                        {submissionsData.counts.prayersUnread +
+                          submissionsData.counts.testimoniesPending}
+                      </span>
+                    )}
+                </button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={openCreateForm}
-                  className="btn-premium inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-md bg-[#CC6F3E] px-4 text-[13.5px] font-semibold text-white hover:bg-[#B85F31]"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>Adaugă studiu biblic</span>
-                </button>
-                <Link
-                  to="/studii-biblice"
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-md border border-[#E6E3DC] bg-[#FAFAF8] px-4 text-[13.5px] font-semibold text-[#101D35] hover:border-[#C8A96B]"
-                >
-                  <span>Vezi pagina publică</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAdminToken(null);
-                    setData(null);
-                  }}
-                  className="inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-md border border-[#E6E3DC] bg-white px-3.5 text-[13px] font-medium text-[#5B6270] hover:text-[#101D35]"
-                >
-                  <LogOut className="h-4 w-4" />
-                  <span>Deconectare</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setAdminToken(null);
+                  setData(null);
+                  setSubmissionsData(null);
+                }}
+                className="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#E6E3DC] bg-white px-3.5 text-[13px] font-medium text-[#5B6270] hover:text-[#101D35]"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>Deconectare</span>
+              </button>
             </div>
+
+            {activeTab === 'prayers' ? (
+              <AdminPrayerTestimoniesPanel
+                adminToken={adminToken}
+                data={submissionsData}
+                loading={loadingSubmissions}
+                onDataChange={(next) => setSubmissionsData(next)}
+                onRefresh={() => refreshSubmissions(adminToken)}
+              />
+            ) : (
+              <>
+                {/* Bară de acțiuni și rezumat editorial */}
+                <div className="flex flex-col justify-between gap-4 rounded-lg border border-[#E6E3DC] bg-white p-5 sm:flex-row sm:items-center sm:p-6">
+                  <div>
+                    <p className="inline-flex items-center gap-2 text-[12.5px] font-semibold tracking-[0.08em] text-[#8E6F35] uppercase">
+                      <BookOpen className="h-4 w-4" />
+                      <span>Publicare controlată · Sursa: BibleTalk.tv</span>
+                    </p>
+                    <h2 className="mt-1 font-serif text-[24px] font-medium text-[#101D35]">
+                      Gestionare studii biblice
+                    </h2>
+                    <p className="mt-1 text-[13.5px] text-[#5B6270]">
+                      {data?.stats.weeklyRecommendation ??
+                        'Recomandare editorială: publică maximum 1 material nou pe săptămână, după verificarea individuală a licenței.'}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={openCreateForm}
+                      className="btn-premium inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-md bg-[#CC6F3E] px-4 text-[13.5px] font-semibold text-white hover:bg-[#B85F31]"
+                    >
+                      <Plus className="h-4 w-4" />
+                      <span>Adaugă studiu biblic</span>
+                    </button>
+                    <Link
+                      to="/studii-biblice"
+                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-md border border-[#E6E3DC] bg-[#FAFAF8] px-4 text-[13.5px] font-semibold text-[#101D35] hover:border-[#C8A96B]"
+                    >
+                      <span>Vezi pagina publică</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+                </div>
 
             {/* Indicatori rapizi de control editorial */}
             {data && (
@@ -957,6 +1045,8 @@ export function AdminPage() {
                   );
                 })}
               </div>
+            )}
+              </>
             )}
           </div>
         )}

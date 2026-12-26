@@ -20,6 +20,7 @@ import { PrivacyPolicyPage, TermsPage } from './pages/LegalPages';
 import { LiveTvPage } from './pages/LiveTvPage';
 import { NewsDetailPage } from './pages/NewsDetailPage';
 import { NewsPage } from './pages/NewsPage';
+import { PrayerTestimoniesPage } from './pages/PrayerTestimoniesPage';
 import { SchedulePage } from './pages/SchedulePage';
 import { ShowDetailPage } from './pages/ShowDetailPage';
 import { ShowsPage } from './pages/ShowsPage';
@@ -60,6 +61,7 @@ function AppRoutes() {
     return <ShowDetailPage slug={slug} />;
   }
   if (path === '/studii-biblice') return <BibleStudiesPage />;
+  if (path === '/rugaciune-si-marturii') return <PrayerTestimoniesPage />;
   if (path === '/stiri') return <NewsPage />;
   if (path.startsWith('/stiri/')) {
     const slug = path.replace('/stiri/', '').split('/')[0];

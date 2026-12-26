@@ -14,7 +14,9 @@ android-app/local.properties
 *.keystore
 data/moderation-alerts.json
 data/admin-auth.json
+data/prayer-testimonies.json
 data/audio/
+
 
 
 

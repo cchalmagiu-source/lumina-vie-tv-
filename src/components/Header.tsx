@@ -56,7 +56,7 @@ export function Header() {
         {/* Navigare desktop */}
         <nav
           aria-label="Navigare principală"
-          className="hidden items-center gap-4 lg:flex xl:gap-6"
+          className="hidden items-center gap-3 lg:flex xl:gap-5"
         >
           {NAV_LINKS.map((link) => {
             const active = isActive(link.path);
@@ -64,7 +64,7 @@ export function Header() {
               <Link
                 key={link.path}
                 to={link.path}
-                className={`group/nav relative whitespace-nowrap shrink-0 py-1.5 text-[14px] font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8A96B] ${
+                className={`group/nav relative whitespace-nowrap shrink-0 py-1.5 text-[13.5px] font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C8A96B] xl:text-[14px] ${
                   active ? 'text-[#101D35]' : 'text-[#5B6270] hover:text-[#101D35]'
                 }`}
               >

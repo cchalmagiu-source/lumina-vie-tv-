@@ -494,6 +494,7 @@ export const NAV_LINKS = [
   { label: 'TV Live', path: '/tv-live' },
   { label: 'Emisiuni', path: '/emisiuni' },
   { label: 'Studii Biblice', path: '/studii-biblice' },
+  { label: 'Rugăciune', path: '/rugaciune-si-marturii' },
   { label: 'Știri', path: '/stiri' },
   { label: 'Program TV', path: '/program-tv' },
   { label: 'Despre noi', path: '/despre-noi' },

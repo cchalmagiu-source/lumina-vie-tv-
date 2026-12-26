@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, ExternalLink, ShieldCheck } from 'lucide-react';
-import { BibleStudyCard, BibleStudyPlayerModal } from '../components/BibleStudyCard';
+import { BibleStudyCard, BibleStudyInlinePlayer } from '../components/BibleStudyCard';
 import { PageHeader } from '../components/PageHeader';
 import { Reveal } from '../components/Reveal';
 import { usePageSeo } from '../lib/router';
@@ -150,9 +150,22 @@ export function BibleStudiesPage() {
           </p>
         )}
 
+        {/* Playerul se deschide direct DEASUPRA studiilor biblice */}
+        <div className="mt-8">
+          <BibleStudyInlinePlayer
+            study={activeStudy}
+            categoryLabel={
+              activeStudy
+                ? categoryMap.get(activeStudy.categoryId)?.label || 'Studii Biblice'
+                : 'Studii Biblice'
+            }
+            onClose={() => setActiveStudy(null)}
+          />
+        </div>
+
         {/* Listă materiale */}
         {loading ? (
-          <div className="mt-10 grid gap-6 sm:gap-7 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-2 grid gap-6 sm:gap-7 md:grid-cols-2 lg:grid-cols-3">
             {[0, 1, 2].map((skeleton) => (
               <div
                 key={skeleton}
@@ -168,17 +181,17 @@ export function BibleStudiesPage() {
             ))}
           </div>
         ) : error ? (
-          <div className="mt-10 rounded-lg border border-[#E6E3DC] bg-white p-8 text-center">
+          <div className="mt-2 rounded-lg border border-[#E6E3DC] bg-white p-8 text-center">
             <p className="text-[15px] text-[#5B6270]">{error}</p>
           </div>
         ) : visibleItems.length === 0 ? (
-          <div className="mt-10 rounded-lg border border-[#E6E3DC] bg-white p-8 text-center">
+          <div className="mt-2 rounded-lg border border-[#E6E3DC] bg-white p-8 text-center">
             <p className="text-[15px] text-[#5B6270]">
               Nu există încă materiale publicate în această categorie.
             </p>
           </div>
         ) : (
-          <div className="mt-10 grid gap-6 sm:gap-7 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-2 grid gap-6 sm:gap-7 md:grid-cols-2 lg:grid-cols-3">
             {visibleItems.map((study, index) => (
               <Reveal key={study.id} delay={(index % 3) * 70} variant="image">
                 <BibleStudyCard
@@ -186,6 +199,7 @@ export function BibleStudiesPage() {
                   categoryLabel={
                     categoryMap.get(study.categoryId)?.label || 'Studii Biblice'
                   }
+                  isActive={activeStudy?.id === study.id}
                   onPlay={setActiveStudy}
                 />
               </Reveal>
@@ -230,16 +244,6 @@ export function BibleStudiesPage() {
           </div>
         </Reveal>
       </section>
-
-      <BibleStudyPlayerModal
-        study={activeStudy}
-        categoryLabel={
-          activeStudy
-            ? categoryMap.get(activeStudy.categoryId)?.label || 'Studii Biblice'
-            : 'Studii Biblice'
-        }
-        onClose={() => setActiveStudy(null)}
-      />
     </div>
   );
 }

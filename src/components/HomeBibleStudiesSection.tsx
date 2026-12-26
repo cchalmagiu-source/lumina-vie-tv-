@@ -7,7 +7,7 @@ import {
   FALLBACK_BIBLE_STUDY_CATEGORIES,
   fetchPublicBibleStudies,
 } from '../services/bibleStudiesApi';
-import { BibleStudyCard, BibleStudyPlayerModal } from './BibleStudyCard';
+import { BibleStudyCard, BibleStudyInlinePlayer } from './BibleStudyCard';
 import { Reveal } from './Reveal';
 
 export function HomeBibleStudiesSection() {
@@ -71,28 +71,32 @@ export function HomeBibleStudiesSection() {
           </Link>
         </Reveal>
 
-        <div className="mt-10 grid gap-6 sm:gap-7 md:grid-cols-2 lg:grid-cols-3">
+        {/* Playerul se deschide direct DEASUPRA studiilor biblice */}
+        <div className="mt-8">
+          <BibleStudyInlinePlayer
+            study={activeStudy}
+            categoryLabel={
+              activeStudy
+                ? categoryMap.get(activeStudy.categoryId) || 'Studii Biblice'
+                : 'Studii Biblice'
+            }
+            onClose={() => setActiveStudy(null)}
+          />
+        </div>
+
+        <div className="mt-2 grid gap-6 sm:gap-7 md:grid-cols-2 lg:grid-cols-3">
           {featured.slice(0, 3).map((study, index) => (
             <Reveal key={study.id} delay={index * 75} variant="image">
               <BibleStudyCard
                 study={study}
                 categoryLabel={categoryMap.get(study.categoryId) || 'Studii Biblice'}
+                isActive={activeStudy?.id === study.id}
                 onPlay={setActiveStudy}
               />
             </Reveal>
           ))}
         </div>
       </div>
-
-      <BibleStudyPlayerModal
-        study={activeStudy}
-        categoryLabel={
-          activeStudy
-            ? categoryMap.get(activeStudy.categoryId) || 'Studii Biblice'
-            : 'Studii Biblice'
-        }
-        onClose={() => setActiveStudy(null)}
-      />
     </section>
   );
 }

@@ -10,6 +10,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { ExternalLiveTvEmbed } from './ExternalLiveTvEmbed';
+import { RomanianYouTubePlayer } from './RomanianYouTubePlayer';
 import {
   FALLBACK_DE_VORBA_CU_IISUS_VIDEOS,
   ShowVideoItem,
@@ -233,14 +234,13 @@ export function HomeEmbeddedPlayer() {
                         aria-label={`De vorbă cu Iisus — ${activeVideo.title}`}
                       />
                     ) : (
-                      <iframe
+                      <RomanianYouTubePlayer
                         key={activeVideo.id}
-                        src={embedUrl}
+                        embedUrl={embedUrl}
                         title={`De vorbă cu Iisus — ${activeVideo.title}`}
-                        className="h-full w-full border-0"
-                        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                        allowFullScreen
-                        referrerPolicy="strict-origin-when-cross-origin"
+                        captionsEnabled
+                        autoplay
+                        translateOnlyNonRomanian
                       />
                     )
                   ) : (

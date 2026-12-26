@@ -10,6 +10,7 @@ import {
   FALLBACK_DE_VORBA_CU_IISUS_VIDEOS,
   ShowVideoItem,
 } from '../data/deVorbaCuIisusVideos';
+import { RomanianYouTubePlayer } from './RomanianYouTubePlayer';
 
 interface ShowVideoGalleryProps {
   showTitle: string;
@@ -124,14 +125,13 @@ export function ShowVideoGallery({
                 aria-label={`${showTitle} — ${activeVideo.title}`}
               />
             ) : (
-              <iframe
+              <RomanianYouTubePlayer
                 key={activeVideo.id}
-                src={embedUrl}
+                embedUrl={embedUrl}
                 title={`${showTitle} — ${activeVideo.title}`}
-                className="h-full w-full border-0"
-                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                allowFullScreen
-                referrerPolicy="strict-origin-when-cross-origin"
+                captionsEnabled
+                autoplay
+                translateOnlyNonRomanian
               />
             )
           ) : (
