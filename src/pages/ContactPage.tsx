@@ -73,13 +73,43 @@ export function ContactPage() {
                   </dt>
                   <dd className="mt-1.5">
                     <a
-                      href={ORGANIZATION.whatsappUrl}
+                      href={ORGANIZATION.whatsappMessageUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2.5 text-[16px] font-semibold text-[#101D35] tabular-nums transition-colors hover:text-[#CC6F3E]"
+                      className="inline-flex items-center gap-2.5 text-[16px] font-semibold text-[#101D35] tabular-nums transition-colors hover:text-[#1F8A4C]"
                     >
-                      <MessageCircle className="h-4 w-4 shrink-0 text-[#8E6F35]" />
-                      <span>{ORGANIZATION.whatsappDisplay}</span>
+                      <MessageCircle className="h-4 w-4 shrink-0 text-[#1F8A4C]" />
+                      <span>Scrie mesaj direct ({ORGANIZATION.whatsappDisplay})</span>
+                    </a>
+                  </dd>
+                </div>
+
+                <div className="py-4">
+                  <dt className="text-[12px] font-medium tracking-[0.06em] text-[#5B6270] uppercase">
+                    Rețele sociale
+                  </dt>
+                  <dd className="mt-2.5 flex flex-wrap items-center gap-2.5">
+                    <a
+                      href={ORGANIZATION.youtubeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[38px] items-center gap-2 rounded-md border border-[#E6E3DC] bg-[#FAFAF8] px-3.5 text-[13.5px] font-semibold text-[#101D35] transition-colors hover:border-[#FF0000] hover:bg-[#FF0000] hover:text-white"
+                    >
+                      <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current shrink-0" aria-hidden="true">
+                        <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z" />
+                      </svg>
+                      <span>YouTube</span>
+                    </a>
+                    <a
+                      href={ORGANIZATION.facebookUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[38px] items-center gap-2 rounded-md border border-[#E6E3DC] bg-[#FAFAF8] px-3.5 text-[13.5px] font-semibold text-[#101D35] transition-colors hover:border-[#1877F2] hover:bg-[#1877F2] hover:text-white"
+                    >
+                      <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current shrink-0" aria-hidden="true">
+                        <path d="M13.5 22v-8.2h2.7l.4-3.2h-3.1V8.6c0-.9.3-1.6 1.6-1.6h1.7V4.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.3H7.3v3.2h2.8V22h3.4z" />
+                      </svg>
+                      <span>Facebook</span>
                     </a>
                   </dd>
                 </div>
@@ -121,13 +151,13 @@ export function ContactPage() {
                   <span>Trimite email</span>
                 </a>
                 <a
-                  href={ORGANIZATION.whatsappUrl}
+                  href={ORGANIZATION.whatsappMessageUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-premium inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-md border border-[#E6E3DC] bg-[#FAFAF8] px-4 text-[14px] font-semibold text-[#101D35] hover:border-[#101D35]"
+                  className="btn-premium inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-md bg-[#1F8A4C] px-4 text-[14px] font-semibold text-white hover:bg-[#19713E]"
                 >
-                  <MessageCircle className="h-4 w-4 text-[#8E6F35]" />
-                  <span>WhatsApp</span>
+                  <MessageCircle className="h-4 w-4" />
+                  <span>Scrie pe WhatsApp</span>
                 </a>
               </div>
             </div>

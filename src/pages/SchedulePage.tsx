@@ -12,9 +12,9 @@ export function SchedulePage() {
   return (
     <div>
       <PageHeader
-        kicker="Grilă zilnică"
+        kicker="Grilă în pregătire"
         title="Program TV"
-        description="Programul de bază al postului Lumina Vie TV, afișat în fusul orar al României și structurat pe dimineață, după-amiază și seară."
+        description="Postul TV este în construcție — deocamdată nu emitem live. Programul complet va urma."
         breadcrumbLabel="Program TV"
       />
 
@@ -25,19 +25,19 @@ export function SchedulePage() {
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
             <div className="max-w-xl">
               <h2 className="text-[20px] font-semibold text-[#101D35]">
-                Grila pe zile va fi extinsă treptat
+                Programul complet va urma
               </h2>
               <p className="mt-2 text-[15px] leading-relaxed text-[#5B6270]">
-                Momentan este afișat programul de bază confirmat. Pe măsură ce ne apropiem de
-                lansarea emisiei 24/7, aici va fi disponibil programul complet pentru fiecare zi
-                a săptămânii.
+                Deocamdată postul TV este în construcție și nu emitem live. Mai sus vezi
+                doar structura orientativă a emisiunilor pregătite. Dacă dorești să ajuți
+                la construcția acestui proiect, te invităm să te implici personal voluntar.
               </p>
             </div>
             <Link
-              to="/tv-live"
-              className="inline-flex min-h-[46px] shrink-0 items-center justify-center rounded-md bg-[#101D35] px-6 text-[14px] font-semibold text-white transition-colors hover:bg-[#1A2D4E]"
+              to="/implica-te"
+              className="inline-flex min-h-[46px] shrink-0 items-center justify-center rounded-md bg-[#CC6F3E] px-6 text-[14px] font-semibold text-white transition-colors hover:bg-[#B85F31]"
             >
-              Mergi la TV Live
+              Implică-te voluntar
             </Link>
           </div>
         </div>

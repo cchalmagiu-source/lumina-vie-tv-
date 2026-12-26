@@ -3,6 +3,7 @@ import { AndroidApkBanner } from './components/AndroidApkBanner';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { FloatingShareButton } from './components/SocialShare';
 import { Link, RouterProvider, useRouter } from './lib/router';
 import { AboutPage } from './pages/AboutPage';
 import { AndroidAppPage } from './pages/AndroidAppPage';
@@ -81,6 +82,7 @@ function AppShell() {
         </div>
       </main>
       <Footer />
+      <FloatingShareButton />
       <AndroidApkBanner />
       <OfflineIndicator />
     </div>

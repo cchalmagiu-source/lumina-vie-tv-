@@ -2,13 +2,13 @@ import { ArrowRight, Calendar, Radio } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { Reveal } from '../components/Reveal';
 import { ScheduleSection } from '../components/ScheduleSection';
-import { ORGANIZATION, STUDIO_IMAGE } from '../data/siteData';
+import { STUDIO_IMAGE } from '../data/siteData';
 import { Link, usePageSeo } from '../lib/router';
 
 export function LiveTvPage() {
   usePageSeo(
     'TV Live',
-    'Transmisiunea online Lumina Vie TV. Emisia live se pregătește pentru fiecare casă. Descoperă emisiunile și programul TV.',
+    'Postul Lumina Vie TV este în construcție. Deocamdată nu emitem live, iar programul va urma. Implică-te voluntar alături de noi.',
     '/tv-live'
   );
 
@@ -17,7 +17,7 @@ export function LiveTvPage() {
       <PageHeader
         kicker="Transmisiune"
         title="TV Live"
-        description="Aici va fi disponibilă transmisiunea în direct Lumina Vie TV, accesibilă gratuit pentru toți oamenii."
+        description="Postul TV este în construcție — deocamdată nu emitem live, iar programul va urma."
         breadcrumbLabel="TV Live"
       />
 
@@ -41,24 +41,25 @@ export function LiveTvPage() {
               <div className="absolute inset-0 flex flex-col items-center justify-center px-5 py-8 text-center sm:px-8">
                 <div className="inline-flex items-center gap-2.5 text-[13px] font-semibold tracking-[0.14em] text-[#C8A96B] uppercase">
                   <Radio className="h-4 w-4" />
-                  <span>LIVE</span>
+                  <span>În construcție</span>
                 </div>
 
-                <h2 className="mt-4 max-w-2xl font-serif text-[clamp(1.45rem,3vw,2.4rem)] leading-snug text-white sm:mt-5">
-                  {ORGANIZATION.livePendingMessage}
+                <h2 className="mt-4 max-w-2xl font-serif text-[clamp(1.45rem,3vw,2.35rem)] leading-snug text-white sm:mt-5">
+                  Postul TV este în construcție. Deocamdată nu emitem live.
                 </h2>
 
-                <p className="mt-3 max-w-xl text-[14px] leading-relaxed text-white/78 sm:mt-4 sm:text-[16px]">
-                  Finalizarea studioului și începerea emisiei live 24/7 sunt planificate pentru
-                  februarie–martie 2027. Până atunci, pregătim emisiunile originale ale postului.
+                <p className="mt-3 max-w-xl text-[14px] leading-relaxed text-white/82 sm:mt-4 sm:text-[16px]">
+                  Programul va urma odată cu finalizarea studioului (estimat februarie–martie
+                  2027). Până atunci, te invităm să fii parte din echipă și să te implici
+                  personal voluntar.
                 </p>
 
                 <div className="mt-7 flex w-full flex-col items-center justify-center gap-3 sm:mt-8 sm:w-auto sm:flex-row sm:gap-4">
                   <Link
-                    to="/emisiuni"
+                    to="/implica-te"
                     className="btn-premium inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-[#CC6F3E] px-6 text-[14px] font-semibold text-white hover:bg-[#B85F31] sm:w-auto"
                   >
-                    <span>Descoperă emisiunile</span>
+                    <span>Implică-te voluntar</span>
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                   <Link
@@ -68,6 +69,13 @@ export function LiveTvPage() {
                     Susține finalizarea studioului
                   </Link>
                 </div>
+
+                <Link
+                  to="/emisiuni"
+                  className="mt-5 text-[13px] font-medium text-white/75 underline-offset-4 transition-colors hover:text-white hover:underline"
+                >
+                  Vezi emisiunile în pregătire
+                </Link>
               </div>
             </div>
           </div>
@@ -79,10 +87,10 @@ export function LiveTvPage() {
             <div>
               <p className="inline-flex items-center gap-2 text-[13px] font-semibold tracking-[0.08em] text-[#8E6F35] uppercase">
                 <Calendar className="h-4 w-4" />
-                <span>Grila zilnică</span>
+                <span>Repere orientative</span>
               </p>
               <h2 className="mt-2 text-[28px] font-medium tracking-[-0.02em] text-[#101D35]">
-                Programul de bază
+                Programul va urma
               </h2>
             </div>
           </div>

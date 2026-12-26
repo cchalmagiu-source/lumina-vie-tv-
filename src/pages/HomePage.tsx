@@ -39,7 +39,7 @@ export function HomePage() {
       {/* 1b. Player video încorporat imediat sub banner */}
       <HomeEmbeddedPlayer />
 
-      {/* Bandă liniștită pentru starea transmisiei LIVE */}
+      {/* Bandă liniștită pentru starea postului TV */}
       <section
         id="live-notice"
         className="scroll-mt-[68px] border-b border-[#E6E3DC] bg-white"
@@ -48,7 +48,7 @@ export function HomePage() {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span className="inline-flex items-center gap-2 text-[12px] font-semibold tracking-[0.12em] text-[#CC6F3E] uppercase">
               <Radio className="h-4 w-4" />
-              <span>LIVE</span>
+              <span>În construcție</span>
             </span>
             <span aria-hidden="true" className="hidden h-4 w-px bg-[#E6E3DC] sm:block" />
             <p className="text-[15px] font-medium text-[#101D35]">
@@ -56,19 +56,19 @@ export function HomePage() {
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-5">
+          <div className="flex shrink-0 flex-wrap items-center gap-4 sm:gap-5">
             <Link
-              to="/program-tv"
-              className="text-[14px] font-medium text-[#5B6270] transition-colors duration-200 hover:text-[#101D35] whitespace-nowrap"
+              to="/implica-te"
+              className="btn-premium inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-md bg-[#CC6F3E] px-4 text-[13.5px] font-semibold text-white hover:bg-[#B85F31] whitespace-nowrap"
             >
-              Program TV
+              <span>Implică-te voluntar</span>
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
             <Link
               to="/emisiuni"
-              className="group inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#101D35] transition-colors duration-200 hover:text-[#CC6F3E] whitespace-nowrap"
+              className="text-[14px] font-medium text-[#5B6270] transition-colors duration-200 hover:text-[#101D35] whitespace-nowrap"
             >
-              <span>Vezi emisiunile</span>
-              <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1" />
+              Vezi emisiunile
             </Link>
           </div>
         </div>
@@ -128,11 +128,11 @@ export function HomePage() {
               Program TV
             </p>
             <h2 className="mt-2.5 text-[clamp(1.85rem,3vw,2.6rem)] font-medium leading-[1.15] tracking-[-0.02em] text-[#101D35]">
-              Programul de bază al postului
+              Programul va urma
             </h2>
             <p className="mt-3 text-[16px] leading-relaxed text-[#5B6270]">
-              Urmărește structura zilnică de difuzare, organizată pentru dimineață,
-              după-amiază și seară.
+              Postul TV este în construcție și deocamdată nu emitem live. Mai jos găsești
+              doar reperele orientative ale emisiunilor aflate în pregătire.
             </p>
           </Reveal>
 

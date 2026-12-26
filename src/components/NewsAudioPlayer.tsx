@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, Pause, Play, Volume2 } from 'lucide-react';
 
+const BG_MUSIC_URL = '/assets/aistudio/432_Hz_Resonance_bd6525b3.mp3';
+const BG_MUSIC_VOLUME = 0.25;
+
 interface NewsAudioPlayerProps {
   audioUrl: string;
   title: string;
+  audioReady?: boolean;
+  audioMixed?: boolean;
 }
 
 function formatSeconds(sec: number): string {
@@ -13,8 +18,18 @@ function formatSeconds(sec: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export function NewsAudioPlayer({ audioUrl, title }: NewsAudioPlayerProps) {
+export function NewsAudioPlayer({
+  audioUrl,
+  title,
+  audioReady = false,
+  audioMixed = true,
+}: NewsAudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const bgCtxRef = useRef<AudioContext | null>(null);
+  const bgBufferRef = useRef<AudioBuffer | null>(null);
+  const bgSourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const bgGainRef = useRef<GainNode | null>(null);
+
   const [isLoaded, setIsLoaded] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -22,81 +37,200 @@ export function NewsAudioPlayer({ audioUrl, title }: NewsAudioPlayerProps) {
   const [duration, setDuration] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const stopSilentFallbackBg = () => {
+    try {
+      bgSourceRef.current?.stop();
+    } catch {
+      // deja oprit
+    }
+    bgSourceRef.current = null;
+  };
+
+  const startSilentFallbackBg = async () => {
+    if (audioMixed) return;
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+
+      if (!bgCtxRef.current) {
+        bgCtxRef.current = new AudioCtx();
+      }
+      const ctx = bgCtxRef.current;
+      if (ctx.state === 'suspended') {
+        await ctx.resume();
+      }
+
+      if (!bgGainRef.current) {
+        const gain = ctx.createGain();
+        gain.gain.value = BG_MUSIC_VOLUME;
+        gain.connect(ctx.destination);
+        bgGainRef.current = gain;
+      }
+
+      if (!bgBufferRef.current) {
+        const res = await fetch(BG_MUSIC_URL);
+        if (!res.ok) return;
+        const raw = await res.arrayBuffer();
+        bgBufferRef.current = await ctx.decodeAudioData(raw);
+      }
+
+      stopSilentFallbackBg();
+      const source = ctx.createBufferSource();
+      source.buffer = bgBufferRef.current;
+      source.loop = true;
+      source.connect(bgGainRef.current);
+      source.start(0);
+      bgSourceRef.current = source;
+    } catch {
+      // Continuă lectura vocală fără întreruperi
+    }
+  };
+
   useEffect(() => {
     return () => {
+      stopSilentFallbackBg();
+      if (bgCtxRef.current) {
+        void bgCtxRef.current.close().catch(() => {});
+        bgCtxRef.current = null;
+      }
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current.src = '';
         audioRef.current = null;
       }
     };
-  }, []);
+  }, [audioUrl]);
 
-  const ensureAudioElement = async (): Promise<HTMLAudioElement | null> => {
-    if (audioRef.current && isLoaded) {
+  // Preîncărcare discretă a metadatelor când fișierul audio este deja generat pe server
+  useEffect(() => {
+    if (!audioReady) return;
+    const audio = new Audio();
+    audio.preload = 'metadata';
+    audio.src = audioUrl;
+
+    const onLoadedMeta = () => {
+      setDuration(audio.duration || 0);
+      setIsLoaded(true);
+    };
+    const onTimeUpdate = () => setCurrentTime(audio.currentTime || 0);
+    const onEnded = () => {
+      stopSilentFallbackBg();
+      setIsPlaying(false);
+      setCurrentTime(0);
+    };
+    const onPause = () => {
+      stopSilentFallbackBg();
+      setIsPlaying(false);
+    };
+    const onPlay = () => {
+      setIsPlaying(true);
+      setIsLoading(false);
+      void startSilentFallbackBg();
+    };
+    const onWaiting = () => setIsLoading(true);
+    const onPlaying = () => setIsLoading(false);
+    const onError = () => {
+      stopSilentFallbackBg();
+      setIsLoading(false);
+      setIsPlaying(false);
+      setErrorMsg('Lectura audio nu a putut fi încărcată momentan.');
+    };
+
+    audio.addEventListener('loadedmetadata', onLoadedMeta);
+    audio.addEventListener('timeupdate', onTimeUpdate);
+    audio.addEventListener('ended', onEnded);
+    audio.addEventListener('pause', onPause);
+    audio.addEventListener('play', onPlay);
+    audio.addEventListener('waiting', onWaiting);
+    audio.addEventListener('playing', onPlaying);
+    audio.addEventListener('error', onError);
+
+    audioRef.current = audio;
+
+    return () => {
+      audio.removeEventListener('loadedmetadata', onLoadedMeta);
+      audio.removeEventListener('timeupdate', onTimeUpdate);
+      audio.removeEventListener('ended', onEnded);
+      audio.removeEventListener('pause', onPause);
+      audio.removeEventListener('play', onPlay);
+      audio.removeEventListener('waiting', onWaiting);
+      audio.removeEventListener('playing', onPlaying);
+      audio.removeEventListener('error', onError);
+      audio.pause();
+      audio.src = '';
+      if (audioRef.current === audio) {
+        audioRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [audioUrl, audioReady, audioMixed]);
+
+  const ensureAudioElement = (): HTMLAudioElement => {
+    if (audioRef.current) {
       return audioRef.current;
     }
 
-    setErrorMsg(null);
-    setIsLoading(true);
-    try {
-      const response = await fetch(audioUrl);
-      if (!response.ok) {
-        const errData = await response.json().catch(() => null);
-        throw new Error(
-          errData?.error || 'Lectura audio nu este disponibilă momentan. Încearcă din nou mai târziu.'
-        );
-      }
+    const audio = new Audio();
+    audio.preload = 'auto';
+    audio.src = audioUrl;
 
-      const blob = await response.blob();
-      const objectUrl = URL.createObjectURL(blob);
-
-      const audio = new Audio(objectUrl);
-      audio.preload = 'metadata';
-
-      audio.addEventListener('loadedmetadata', () => {
-        setDuration(audio.duration || 0);
-      });
-      audio.addEventListener('timeupdate', () => {
-        setCurrentTime(audio.currentTime || 0);
-      });
-      audio.addEventListener('ended', () => {
-        setIsPlaying(false);
-        setCurrentTime(0);
-      });
-      audio.addEventListener('pause', () => {
-        setIsPlaying(false);
-      });
-      audio.addEventListener('play', () => {
-        setIsPlaying(true);
-      });
-
-      audioRef.current = audio;
+    audio.addEventListener('loadedmetadata', () => {
+      setDuration(audio.duration || 0);
       setIsLoaded(true);
-      return audio;
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : 'Lectura audio nu a putut fi încărcată momentan.'
-      );
-      return null;
-    } finally {
+    });
+    audio.addEventListener('canplay', () => {
+      setIsLoaded(true);
       setIsLoading(false);
-    }
+    });
+    audio.addEventListener('timeupdate', () => {
+      setCurrentTime(audio.currentTime || 0);
+    });
+    audio.addEventListener('ended', () => {
+      stopSilentFallbackBg();
+      setIsPlaying(false);
+      setCurrentTime(0);
+    });
+    audio.addEventListener('pause', () => {
+      stopSilentFallbackBg();
+      setIsPlaying(false);
+    });
+    audio.addEventListener('play', () => {
+      setIsPlaying(true);
+      setIsLoading(false);
+      void startSilentFallbackBg();
+    });
+    audio.addEventListener('waiting', () => {
+      setIsLoading(true);
+    });
+    audio.addEventListener('playing', () => {
+      setIsLoading(false);
+    });
+    audio.addEventListener('error', () => {
+      stopSilentFallbackBg();
+      setIsLoading(false);
+      setIsPlaying(false);
+      setErrorMsg('Lectura audio nu este disponibilă momentan. Încearcă din nou mai târziu.');
+    });
+
+    audioRef.current = audio;
+    return audio;
   };
 
   const handleToggle = async () => {
-    if (isLoading) return;
     if (audioRef.current && isPlaying) {
       audioRef.current.pause();
       return;
     }
-    const audio = await ensureAudioElement();
-    if (!audio) return;
+    setErrorMsg(null);
+    setIsLoading(true);
+    const audio = ensureAudioElement();
     try {
       await audio.play();
     } catch {
+      stopSilentFallbackBg();
+      setIsLoading(false);
       setErrorMsg('Apasă din nou butonul pentru a porni redarea audio.');
     }
   };
@@ -115,7 +249,7 @@ export function NewsAudioPlayer({ audioUrl, title }: NewsAudioPlayerProps) {
         <button
           type="button"
           onClick={() => void handleToggle()}
-          disabled={isLoading}
+          disabled={isLoading && !isPlaying}
           aria-label={isPlaying ? `Oprește lectura: ${title}` : `Ascultă știrea: ${title}`}
           className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2.5 rounded-md bg-[#CC6F3E] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#B85F31] disabled:opacity-70"
         >

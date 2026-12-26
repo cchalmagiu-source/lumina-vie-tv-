@@ -166,7 +166,6 @@ export const HERO_BANNERS: HeroBannerItem[] = [
  */
 export const HOME_INTRO_VIDEO_URL = '';
 
-
 export const ORGANIZATION = {
   brandName: 'Lumina Vie TV',
   legalName: 'Asociația Centru Creștin Hălmagiu',
@@ -179,12 +178,16 @@ export const ORGANIZATION = {
   phoneHref: 'tel:+40772211762',
   whatsappDisplay: '0772211762',
   whatsappUrl: 'https://wa.me/40772211762',
+  whatsappMessageUrl:
+    'https://wa.me/40772211762?text=Bun%C4%83%20ziua%2C%20a%C8%99%20dori%20s%C4%83%20iau%20leg%C4%83tura%20cu%20echipa%20Lumina%20Vie%20TV.',
+  youtubeUrl: 'https://www.youtube.com/@LuminaVieTV',
+  facebookUrl: 'https://www.facebook.com/luminavietv/',
   website: 'https://luminavietv.ro/',
   tagline: 'O televiziune creștină nondenominațională, pentru toți oamenii.',
   copyright: '© Asociația Centru Creștin Hălmagiu. Toate drepturile rezervate.',
   address: 'Calea Moților 108, Hălmagiu, jud. Arad, cod poștal 317160',
   addressNote: 'Calea Moților 108, Hălmagiu, jud. Arad, cod poștal 317160',
-  livePendingMessage: 'Emisia live se pregătește. Urmărește emisiunile noastre.',
+  livePendingMessage: 'Postul TV este în construcție — deocamdată nu emitem live, iar programul va urma.',
 };
 
 export const BANK_ACCOUNTS: BankAccount[] = [

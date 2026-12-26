@@ -3,6 +3,7 @@ import { ArrowLeft, Check, Clock, Copy, Newspaper } from 'lucide-react';
 import { NewsAudioPlayer } from '../components/NewsAudioPlayer';
 import { NewsCommentsSection } from '../components/NewsCommentsSection';
 import { PageHeader } from '../components/PageHeader';
+import { ShareBar } from '../components/SocialShare';
 import { Link, usePageSeo } from '../lib/router';
 import { fetchNewsArticle, NewsDetailResponse } from '../services/newsApi';
 
@@ -125,7 +126,12 @@ export function NewsDetailPage({ slug }: NewsDetailPageProps) {
 
         {/* Player audio integrat cu voce feminină naturală */}
         <div className="mt-7">
-          <NewsAudioPlayer audioUrl={article.audioUrl} title={article.title} />
+          <NewsAudioPlayer
+            audioUrl={article.audioUrl}
+            title={article.title}
+            audioReady={article.audioReady}
+            audioMixed={article.audioMixed}
+          />
         </div>
 
         {/* Idei principale */}
@@ -186,6 +192,16 @@ export function NewsDetailPage({ slug }: NewsDetailPageProps) {
               )}
             </button>
           </div>
+        </div>
+
+        {/* Distribuire articol pe rețele sociale */}
+        <div className="mt-8">
+          <ShareBar
+            title={article.title}
+            description={article.summary}
+            canonicalPath={`/stiri/${article.slug}`}
+            heading="Distribuie această știre"
+          />
         </div>
 
         {/* Comentarii moderate cu autentificare Google */}

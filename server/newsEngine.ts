@@ -1,7 +1,11 @@
 import { GoogleGenAI } from '@google/genai';
+import { execFile } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
 
 export type InternalTradition = 'neoprotestant' | 'catholic' | 'orthodox';
 
@@ -56,6 +60,7 @@ export interface PublicNewsArticle {
   wordCount: number;
   audioUrl: string;
   audioReady: boolean;
+  audioMixed?: boolean;
   commentsCount: number;
 }
 
@@ -73,6 +78,8 @@ interface NewsDatabaseFile {
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const AUDIO_DIR = path.join(DATA_DIR, 'audio');
 const DB_FILE = path.join(DATA_DIR, 'news-db.json');
+const BG_MUSIC_PATH = path.resolve(process.cwd(), 'public/assets/aistudio/432_Hz_Resonance_bd6525b3.mp3');
+const BG_MUSIC_VOLUME = 0.25;
 
 const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
 const MAX_ARCHIVE_ARTICLES = 48;
@@ -130,45 +137,47 @@ const EDITORIAL_IMAGES: Record<string, { src: string; alt: string }> = {
   },
 };
 
-const TRUSTED_SOURCES: Record<InternalTradition, string[]> = {
+interface RssFeedSource {
+  name: string;
+  url: string;
+}
+
+const RSS_FEEDS: Record<InternalTradition, RssFeedSource[]> = {
   neoprotestant: [
-    'stiricrestine.ro',
-    'alfaomega.tv',
-    'christianitytoday.com',
-    'evangelicalfocus.com',
-    'premierchristian.news',
-    'cbn.com',
-    'christianpost.com',
-    'crosswalk.com',
+    { name: 'Christianity Today', url: 'https://www.christianitytoday.com/feed/' },
+    { name: 'CBN News', url: 'https://www2.cbn.com/cbnnews/world/feed' },
+    { name: 'CBN News', url: 'https://www2.cbn.com/cbnnews/us/feed' },
+    { name: 'ChurchLeaders', url: 'https://churchleaders.com/feed' },
+    { name: 'Crosswalk', url: 'https://www.crosswalk.com/rss/' },
   ],
   catholic: [
-    'vaticannews.va',
-    'catholica.ro',
-    'ercis.ro',
-    'catholicnewsagency.com',
-    'ewtn.com',
-    'osvnews.com',
-    'ncregister.com',
+    { name: 'Vatican News', url: 'https://www.vaticannews.va/ro.rss.xml' },
+    { name: 'ERCIS', url: 'https://www.ercis.ro/rss.xml' },
+    { name: 'Catholic News Agency', url: 'https://www.catholicnewsagency.com/rss/news.xml' },
   ],
   orthodox: [
-    'basilica.ro',
-    'ziarullumina.ro',
-    'doxologia.ro',
-    'orthodoxtimes.com',
-    'orthochristian.com',
-    'oca.org',
+    { name: 'Basilica.ro', url: 'https://basilica.ro/feed/' },
+    { name: 'Orthodox Times', url: 'https://orthodoxtimes.com/feed/' },
   ],
 };
 
 // Elimină orice etichetă confesională accidentală din rezumat/titlu (fără tag religios)
 const DENOMINATION_STRIP_RE =
-  /\b(ortodox[aăeiu]?|catolic[aăeiu]?|neoprotestant[aăeiu]?|penticostal[aăeiu]?|baptist[aăeiu]?|evanghelic[aăeiu]?)\b/gi;
+  /\b(ortodox[aăeiu]?|catolic[aăeiu]?|neoprotestant[aăeiu]?|penticostal[aăeiu]?|baptist[aăeiu]?|evanghelic[aăeiu]?|catholic|orthodox|evangelical|baptist|pentecostal)\b/gi;
 
 let textClientCache: { key: string; client: GoogleGenAI } | null = null;
 let audioClientCache: { key: string; client: GoogleGenAI } | null = null;
 let refreshInProgress = false;
 let schedulerTimer: NodeJS.Timeout | null = null;
-const pendingAudioMap = new Map<string, Promise<string>>();
+export interface ArticleAudioResult {
+  filePath: string;
+  contentType: 'audio/mpeg' | 'audio/wav';
+  mixed: boolean;
+}
+
+const pendingAudioMap = new Map<string, Promise<ArticleAudioResult>>();
+let ffmpegAvailableCache: boolean | null = null;
+let prewarmInProgress = false;
 
 function getGeminiApiKey(): string | null {
   const key = process.env.GEMINI_API_KEY?.trim();
@@ -288,7 +297,10 @@ function secureShuffle<T>(arr: T[]): T[] {
 }
 
 function toPublicArticle(item: StoredNewsArticle): PublicNewsArticle {
-  const audioFile = path.join(AUDIO_DIR, `${item.slug}.wav`);
+  const mp3File = path.join(AUDIO_DIR, `${item.slug}.mp3`);
+  const wavFile = path.join(AUDIO_DIR, `${item.slug}.wav`);
+  const hasMp3 = fs.existsSync(mp3File);
+  const hasWav = fs.existsSync(wavFile);
   return {
     id: item.id,
     slug: item.slug,
@@ -304,30 +316,142 @@ function toPublicArticle(item: StoredNewsArticle): PublicNewsArticle {
     commentaryParagraphs: item.commentaryParagraphs,
     readingTimeMinutes: item.readingTimeMinutes,
     wordCount: item.wordCount,
-    audioUrl: `/api/news/${item.slug}/audio`,
-    audioReady: fs.existsSync(audioFile),
+    audioUrl: `/api/news/${item.slug}/audio?v=2`,
+    audioReady: hasMp3 || hasWav,
+    audioMixed: hasMp3,
     commentsCount: item.comments.length,
   };
 }
 
-function extractCitationSources(interaction: { steps?: Array<{ type: string; content?: Array<{ type: string; annotations?: Array<{ type: string; url?: string; title?: string }> }> }> }): Array<{ url: string; title: string }> {
-  const seen = new Set<string>();
-  const out: Array<{ url: string; title: string }> = [];
-  for (const step of interaction.steps ?? []) {
-    if (step.type !== 'model_output') continue;
-    for (const block of step.content ?? []) {
-      if (block.type !== 'text') continue;
-      for (const ann of block.annotations ?? []) {
-        if (ann.type === 'url_citation' && ann.url && ann.url.startsWith('https://')) {
-          if (!seen.has(ann.url)) {
-            seen.add(ann.url);
-            out.push({ url: ann.url, title: ann.title || '' });
-          }
-        }
-      }
+interface RssCandidateItem {
+  title: string;
+  link: string;
+  sourceName: string;
+  excerpt: string;
+  publishedAt: string;
+}
+
+function decodeXmlEntities(input: string): string {
+  return input
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex) => {
+      const code = Number.parseInt(hex, 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : '';
+    })
+    .replace(/&#([0-9]+);/g, (_m, dec) => {
+      const code = Number.parseInt(dec, 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : '';
+    })
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&apos;/gi, "'")
+    .replace(/&rsquo;|&lsquo;/gi, "'")
+    .replace(/&rdquo;|&ldquo;/gi, '"')
+    .replace(/&ndash;|&mdash;/gi, '—')
+    .replace(/&hellip;/gi, '…');
+}
+
+function stripHtmlTags(input: string): string {
+  return decodeXmlEntities(input)
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function extractTagText(block: string, tagName: string): string {
+  const re = new RegExp(`<${tagName}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tagName}>`, 'i');
+  const match = block.match(re);
+  return match?.[1] ? match[1].trim() : '';
+}
+
+function extractAtomLink(block: string): string {
+  const hrefMatch = block.match(/<link[^>]*href=["']([^"']+)["'][^>]*>/i);
+  if (hrefMatch?.[1]) return hrefMatch[1].trim();
+  return extractTagText(block, 'link');
+}
+
+function parseRssXml(xml: string, sourceName: string): RssCandidateItem[] {
+  const items: RssCandidateItem[] = [];
+  const itemMatches = xml.match(/<item\b[\s\S]*?<\/item>/gi) || xml.match(/<entry\b[\s\S]*?<\/entry>/gi) || [];
+
+  for (const rawBlock of itemMatches.slice(0, 20)) {
+    const rawTitle = extractTagText(rawBlock, 'title');
+    const title = stripHtmlTags(rawTitle).slice(0, 220);
+    const rawLink = rawBlock.toLowerCase().startsWith('<entry')
+      ? extractAtomLink(rawBlock)
+      : extractTagText(rawBlock, 'link') || extractAtomLink(rawBlock);
+    const link = safeSourceUrl(decodeXmlEntities(rawLink).trim());
+    if (!title || title.length < 12 || !link) continue;
+
+    const rawDesc =
+      extractTagText(rawBlock, 'description') ||
+      extractTagText(rawBlock, 'content:encoded') ||
+      extractTagText(rawBlock, 'summary') ||
+      extractTagText(rawBlock, 'content');
+    const excerpt = stripHtmlTags(rawDesc).slice(0, 650);
+    if (excerpt.length < 30) continue;
+
+    const rawDate =
+      extractTagText(rawBlock, 'pubDate') ||
+      extractTagText(rawBlock, 'published') ||
+      extractTagText(rawBlock, 'updated') ||
+      extractTagText(rawBlock, 'dc:date');
+    const parsedDate = rawDate ? new Date(rawDate) : new Date();
+    const publishedAt = Number.isNaN(parsedDate.getTime())
+      ? new Date().toISOString()
+      : parsedDate.toISOString();
+
+    items.push({
+      title,
+      link,
+      sourceName,
+      excerpt,
+      publishedAt,
+    });
+  }
+
+  return items;
+}
+
+async function fetchCandidatesForTradition(
+  tradition: InternalTradition,
+  existingUrls: Set<string>
+): Promise<RssCandidateItem[]> {
+  const feeds = RSS_FEEDS[tradition];
+  const results = await Promise.allSettled(
+    feeds.map(async (feed) => {
+      const response = await fetch(feed.url, {
+        headers: {
+          'User-Agent': 'LuminaVieTV/1.0 (+https://luminavietv.ro)',
+          Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8',
+        },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) return [] as RssCandidateItem[];
+      const xml = await response.text();
+      return parseRssXml(xml, feed.name);
+    })
+  );
+
+  const seenLinks = new Set<string>(existingUrls);
+  const candidates: RssCandidateItem[] = [];
+  for (const res of results) {
+    if (res.status !== 'fulfilled') continue;
+    for (const item of res.value) {
+      if (seenLinks.has(item.link)) continue;
+      seenLinks.add(item.link);
+      candidates.push(item);
     }
   }
-  return out;
+
+  // Sortăm descrescător după dată, apoi amestecăm ușor între sursele din aceeași categorie
+  candidates.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+  return secureShuffle(candidates.slice(0, 24));
 }
 
 function stripDenominationWords(text: string): string {
@@ -363,9 +487,8 @@ function chooseImage(imageKey: string | undefined, usedUrls: Set<string>): { src
 }
 
 interface GeneratedRawArticle {
+  sourceIndex?: number;
   title?: string;
-  sourceName?: string;
-  sourceUrl?: string;
   summary?: string;
   keyPoints?: string[];
   commentaryParagraphs?: string[];
@@ -382,31 +505,38 @@ async function generateArticlesForTradition(
   const ai = getTextClient();
   if (!ai || count <= 0) return [];
 
-  const domains = TRUSTED_SOURCES[tradition];
-  const domainList = domains.join(', ');
+  const allCandidates = await fetchCandidatesForTradition(tradition, existingUrls);
+  const candidates = allCandidates.slice(0, Math.min(allCandidates.length, Math.max(count * 3, 12)));
+  if (candidates.length === 0) {
+    return [];
+  }
+
   const availableKeys = Object.keys(EDITORIAL_IMAGES).join(', ');
+  const serializedCandidates = candidates
+    .map(
+      (item, idx) =>
+        `[${idx}] Sursă: ${item.sourceName} | Titlu original: ${item.title}\nExcerpt: ${item.excerpt}`
+    )
+    .join('\n\n');
 
-  const avoidUrlsSample = Array.from(existingUrls).slice(0, 15).join('\n');
+  const prompt = `Primești mai jos ${candidates.length} știri creștine REALE preluate direct din fluxuri RSS publice.
+Selectează exact ${Math.min(count, candidates.length)} știri DISTINCTE, pozitive, edificatoare sau cu relevanță practică pentru comunitatea creștină (evită știrile politice tensionate, polemicile sau articolele pur promoționale).
 
-  const prompt = `Caută pe internet folosind Google Search știri creștine reale și recente (din ultimele zile/săptămâni) de pe următoarele site-uri creștine de încredere:
-${domainList}
+LISTĂ ȘTIRI REALE (folosește exact numărul din paranteze ca "sourceIndex"):
+${serializedCandidates}
 
-Selectează exact ${count} știri reale, distincte, verificabile și pozitive/edificatoare sau relevante pentru comunitatea creștină (NU repeta adresele deja folosite mai jos).
-${avoidUrlsSample ? `Adrese de evitat (deja publicate):\n${avoidUrlsSample}\n` : ''}
+REGULI OBLIGATORII pentru FIECARE știre selectată:
+1. NU copia sau traduce cuvânt cu cuvânt textul original! Extrage doar faptele principale și scrie un COMENTARIU EDITORIAL ORIGINAL în limba română, cald, echilibrat, respectuos și inspirat din valorile creștine.
+2. Lungime TOTALĂ (rezumat + idei principale + comentariu) între **190 și 310 de cuvinte**, astfel încât știrea să se citească natural în **1–2 minute**.
+3. NU menționa și NU pune niciun tag/etichetă confesională în titlu, rezumat, idei principale sau comentariu (interzis: „ortodox”, „catolic”, „neoprotestant”, „penticostal”, „baptist”, „evanghelic”). Prezintă fiecare știre ca știre creștină universală.
+4. Folosește "sourceIndex" exact din lista de mai sus pentru a păstra linkul real al articolului.
+5. Alege cea mai potrivită cheie de imagine editorială din lista: ${availableKeys}.
 
-Pentru FIECARE știre:
-1. NU copia textul original! Extrage doar faptele și ideile principale și scrie un COMENTARIU EDITORIAL ORIGINAL în limba română, cald, echilibrat, respectuos și inspirat din valorile creștine.
-2. Lungime TOTALĂ (rezumat + idei principale + comentariu) între **180 și 320 de cuvinte**, astfel încât știrea să se citească natural în **1–2 minute**.
-3. NU menționa și NU pune niciun tag/etichetă confesională în titlu, rezumat sau comentariu (nu folosi etichete de tip „ortodox”, „catolic”, „neoprotestant”, „penticostal”, „baptist”). Tratează fiecare știre ca știre creștină universală.
-4. Folosește strict adresa reală (https://...) a știrii originale găsite prin căutare în câmpul "sourceUrl" și numele simplu al publicației în "sourceName".
-5. Alege cea mai potrivită cheie de imagine din lista: ${availableKeys}.
-
-Răspunde STRICT cu un bloc JSON valid (fără explicații în afara JSON-ului), cu forma:
+Răspunde STRICT cu un array JSON valid (fără markdown, fără explicații în afara JSON-ului):
 [
   {
+    "sourceIndex": 0,
     "title": "Titlu jurnalistic original în română (6-13 cuvinte)",
-    "sourceName": "Nume publicație",
-    "sourceUrl": "https://...",
     "summary": "Rezumat original în 1-2 propoziții (25-40 cuvinte)",
     "keyPoints": [
       "Prima idee principală (12-22 cuvinte)",
@@ -414,20 +544,20 @@ Răspunde STRICT cu un bloc JSON valid (fără explicații în afara JSON-ului),
       "A treia idee principală (12-22 cuvinte)"
     ],
     "commentaryParagraphs": [
-      "Primul paragraf de comentariu original în limba română (55-90 cuvinte).",
-      "Al doilea paragraf de reflecție creștină și aplicare practică (55-95 cuvinte)."
+      "Primul paragraf de comentariu original în limba română (60-95 cuvinte).",
+      "Al doilea paragraf de reflecție creștină și aplicare practică (60-95 cuvinte)."
     ],
     "imageKey": "worship"
   }
 ]`;
 
   try {
+    // Apel direct fără unealta google_search (evită eroarea HTTP 429 pe cheia gratuită)
     const interaction = await ai.interactions.create({
       model: 'gemini-helium',
       input: prompt,
-      tools: [{ type: 'google_search' }],
       store: false,
-      generation_config: { thinking_level: 'medium' },
+      generation_config: { thinking_level: 'low' },
     });
 
     const rawText = interaction.output_text?.trim() || '';
@@ -436,28 +566,28 @@ Răspunde STRICT cu un bloc JSON valid (fără explicații în afara JSON-ului),
       return [];
     }
 
-    const citations = extractCitationSources(
-      interaction as { steps?: Array<{ type: string; content?: Array<{ type: string; annotations?: Array<{ type: string; url?: string; title?: string }> }> }> }
-    );
-
     const parsed = JSON.parse(jsonMatch[0]) as GeneratedRawArticle[];
     if (!Array.isArray(parsed)) return [];
 
+    const usedCandidateIdx = new Set<number>();
     const created: StoredNewsArticle[] = [];
+
     for (const raw of parsed) {
       if (created.length >= count) break;
+
+      const idx = Number(raw.sourceIndex);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= candidates.length || usedCandidateIdx.has(idx)) {
+        continue;
+      }
+      const candidate = candidates[idx];
+
       const cleanTitle = stripDenominationWords(String(raw.title || '').trim());
       if (cleanTitle.length < 12) continue;
 
       const titleKey = cleanTitle.toLowerCase();
       if (existingTitles.has(titleKey)) continue;
 
-      let sourceUrl = safeSourceUrl(String(raw.sourceUrl || '').trim());
-      // Dacă modelul a returnat un URL nesigur/gol, preluăm unul real din citările Google Search
-      if (!sourceUrl && citations.length > 0) {
-        const unusedCitation = citations.find((c) => !existingUrls.has(c.url));
-        if (unusedCitation) sourceUrl = unusedCitation.url;
-      }
+      const sourceUrl = safeSourceUrl(candidate.link);
       if (!sourceUrl || existingUrls.has(sourceUrl)) continue;
 
       const keyPoints = Array.isArray(raw.keyPoints)
@@ -468,7 +598,7 @@ Răspunde STRICT cu un bloc JSON valid (fără explicații în afara JSON-ului),
         : [];
       const commentaryParagraphs = Array.isArray(raw.commentaryParagraphs)
         ? raw.commentaryParagraphs
-            .map((p) => String(p || '').trim())
+            .map((p) => stripDenominationWords(String(p || '').trim()))
             .filter((p) => p.length >= 40)
             .slice(0, 4)
         : [];
@@ -481,13 +611,7 @@ Răspunde STRICT cu un bloc JSON valid (fără explicații în afara JSON-ului),
 
       const chosenImg = chooseImage(raw.imageKey, usedImageUrls);
       const nowIso = new Date().toISOString();
-      const sourceName = stripDenominationWords(String(raw.sourceName || '').trim()) || (() => {
-        try {
-          return new URL(sourceUrl).hostname.replace(/^www\./, '');
-        } catch {
-          return 'Sursă creștină';
-        }
-      })();
+      const sourceName = candidate.sourceName || 'Sursă creștină';
 
       const slug = slugifyRo(cleanTitle);
       const article: StoredNewsArticle = {
@@ -496,8 +620,8 @@ Răspunde STRICT cu un bloc JSON valid (fără explicații în afara JSON-ului),
         title: cleanTitle,
         sourceName,
         sourceUrl,
-        publishedAt: nowIso,
-        dateLabel: formatRoDate(nowIso),
+        publishedAt: candidate.publishedAt || nowIso,
+        dateLabel: formatRoDate(candidate.publishedAt || nowIso),
         imageUrl: chosenImg.src,
         imageAlt: chosenImg.alt,
         summary,
@@ -511,6 +635,7 @@ Răspunde STRICT cu un bloc JSON valid (fără explicații în afara JSON-ului),
         comments: [],
       };
 
+      usedCandidateIdx.add(idx);
       existingUrls.add(sourceUrl);
       existingTitles.add(titleKey);
       created.push(article);
@@ -587,12 +712,14 @@ export async function runNewsRefreshBatch(mode: 'daily_fill' | 'bi_hourly' = 'bi
     const kept = combined.slice(0, MAX_ARCHIVE_ARTICLES);
     const removed = combined.slice(MAX_ARCHIVE_ARTICLES);
     for (const old of removed) {
-      const oldAudio = path.join(AUDIO_DIR, `${old.slug}.wav`);
-      if (fs.existsSync(oldAudio)) {
-        try {
-          fs.unlinkSync(oldAudio);
-        } catch {
-          // ignoră
+      for (const ext of ['mp3', 'wav']) {
+        const oldAudio = path.join(AUDIO_DIR, `${old.slug}.${ext}`);
+        if (fs.existsSync(oldAudio)) {
+          try {
+            fs.unlinkSync(oldAudio);
+          } catch {
+            // ignoră
+          }
         }
       }
     }
@@ -601,6 +728,12 @@ export async function runNewsRefreshBatch(mode: 'daily_fill' | 'bi_hourly' = 'bi
     db.lastRefreshAt = new Date().toISOString();
     db.nextRefreshAt = new Date(Date.now() + TWO_HOURS_MS).toISOString();
     saveDb(db);
+
+    if (freshShuffled.length > 0) {
+      setTimeout(() => {
+        void prewarmMissingNewsAudio();
+      }, 1500);
+    }
 
     return {
       added: freshShuffled.length,
@@ -621,6 +754,11 @@ export function startNewsScheduler(): void {
     setTimeout(() => {
       void runNewsRefreshBatch('daily_fill');
     }, 3000);
+  } else if (getGeminiApiKey() && db.articles.length > 0) {
+    // Pre-generăm discret fișierele audio MP3 mixate pentru redare instantanee
+    setTimeout(() => {
+      void prewarmMissingNewsAudio();
+    }, 5000);
   }
 
   // Actualizare automată din 2 în 2 ore (2 neoprotestante + 1 ortodoxă + 1 catolică)
@@ -703,19 +841,111 @@ function buildNaturalNarrationScript(article: StoredNewsArticle): string {
     .trim();
 }
 
-export async function generateOrGetArticleAudio(slug: string): Promise<string> {
+async function isFfmpegAvailable(): Promise<boolean> {
+  if (ffmpegAvailableCache !== null) return ffmpegAvailableCache;
+  try {
+    await execFileAsync('ffmpeg', ['-version'], { timeout: 5000 });
+    ffmpegAvailableCache = true;
+  } catch {
+    ffmpegAvailableCache = false;
+  }
+  return ffmpegAvailableCache;
+}
+
+async function getAudioDurationSeconds(filePath: string): Promise<number | null> {
+  try {
+    const { stdout } = await execFileAsync(
+      'ffprobe',
+      ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', filePath],
+      { timeout: 5000 }
+    );
+    const val = Number.parseFloat(stdout.trim());
+    return Number.isFinite(val) && val > 0 ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+async function mixVoiceWithBackgroundMusic(wavPath: string, mp3Path: string): Promise<boolean> {
+  if (!fs.existsSync(BG_MUSIC_PATH) || !(await isFfmpegAvailable())) {
+    return false;
+  }
+
+  const tmpMp3Path = `${mp3Path}.tmp.mp3`;
+  try {
+    const duration = await getAudioDurationSeconds(wavPath);
+    const fadeOutClause =
+      duration && duration > 4
+        ? `,afade=t=out:st=${Math.max(1.5, duration - 2.5).toFixed(2)}:d=2.5`
+        : '';
+
+    const filterComplex = [
+      `[0:a]aresample=44100,aformat=channel_layouts=stereo[voice]`,
+      `[1:a]aresample=44100,aformat=channel_layouts=stereo,volume=${BG_MUSIC_VOLUME},afade=t=in:st=0:d=1.5${fadeOutClause}[bg]`,
+      `[voice][bg]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95:attack=5:release=50[out]`,
+    ].join(';');
+
+    await execFileAsync(
+      'ffmpeg',
+      [
+        '-y',
+        '-i',
+        wavPath,
+        '-stream_loop',
+        '-1',
+        '-i',
+        BG_MUSIC_PATH,
+        '-filter_complex',
+        filterComplex,
+        '-map',
+        '[out]',
+        '-vn',
+        '-codec:a',
+        'libmp3lame',
+        '-b:a',
+        '80k',
+        '-ar',
+        '44100',
+        '-ac',
+        '2',
+        tmpMp3Path,
+      ],
+      { timeout: 45000 }
+    );
+
+    if (!fs.existsSync(tmpMp3Path) || fs.statSync(tmpMp3Path).size < 1024) {
+      return false;
+    }
+
+    fs.renameSync(tmpMp3Path, mp3Path);
+    return true;
+  } catch (err) {
+    console.error('Audio mix warning:', err instanceof Error ? err.message : 'unknown');
+    if (fs.existsSync(tmpMp3Path)) {
+      try {
+        fs.unlinkSync(tmpMp3Path);
+      } catch {
+        // ignoră
+      }
+    }
+    return false;
+  }
+}
+
+export async function generateOrGetArticleAudio(slug: string): Promise<ArticleAudioResult> {
   if (!/^[a-z0-9-]+$/.test(slug)) {
     throw new Error('Identificator articol invalid.');
   }
 
   ensureDirs();
-  const targetPath = path.resolve(AUDIO_DIR, `${slug}.wav`);
-  if (!targetPath.startsWith(AUDIO_DIR + path.sep)) {
+  const mp3Path = path.resolve(AUDIO_DIR, `${slug}.mp3`);
+  const wavPath = path.resolve(AUDIO_DIR, `${slug}.wav`);
+  if (!mp3Path.startsWith(AUDIO_DIR + path.sep) || !wavPath.startsWith(AUDIO_DIR + path.sep)) {
     throw new Error('Cale audio invalidă.');
   }
 
-  if (fs.existsSync(targetPath)) {
-    return targetPath;
+  if (fs.existsSync(mp3Path)) {
+    return { filePath: mp3Path, contentType: 'audio/mpeg', mixed: true };
   }
 
   const existingPromise = pendingAudioMap.get(slug);
@@ -723,11 +953,27 @@ export async function generateOrGetArticleAudio(slug: string): Promise<string> {
     return existingPromise;
   }
 
-  const promise = (async () => {
+  const promise = (async (): Promise<ArticleAudioResult> => {
     const db = loadDb();
     const article = db.articles.find((a) => a.slug === slug);
     if (!article) {
       throw new Error('Articolul nu a fost găsit.');
+    }
+
+    // Dacă fișierul vocal WAV există deja, îl mixăm imediat în MP3 cu fondul muzical 25%
+    if (fs.existsSync(wavPath)) {
+      const mixedOk = await mixVoiceWithBackgroundMusic(wavPath, mp3Path);
+      if (mixedOk) {
+        try {
+          fs.unlinkSync(wavPath);
+        } catch {
+          // ignoră
+        }
+        article.audioReady = true;
+        saveDb(db);
+        return { filePath: mp3Path, contentType: 'audio/mpeg', mixed: true };
+      }
+      return { filePath: wavPath, contentType: 'audio/wav', mixed: false };
     }
 
     const audioAi = getAudioClient();
@@ -769,13 +1015,24 @@ export async function generateOrGetArticleAudio(slug: string): Promise<string> {
     }
 
     const wavBuffer = Buffer.from(audio.data, 'base64');
-    const tmpPath = `${targetPath}.tmp`;
-    fs.writeFileSync(tmpPath, wavBuffer);
-    fs.renameSync(tmpPath, targetPath);
+    const tmpWavPath = `${wavPath}.tmp`;
+    fs.writeFileSync(tmpWavPath, wavBuffer);
+    fs.renameSync(tmpWavPath, wavPath);
 
+    const mixedOk = await mixVoiceWithBackgroundMusic(wavPath, mp3Path);
     article.audioReady = true;
     saveDb(db);
-    return targetPath;
+
+    if (mixedOk) {
+      try {
+        fs.unlinkSync(wavPath);
+      } catch {
+        // ignoră
+      }
+      return { filePath: mp3Path, contentType: 'audio/mpeg', mixed: true };
+    }
+
+    return { filePath: wavPath, contentType: 'audio/wav', mixed: false };
   })().finally(() => {
     pendingAudioMap.delete(slug);
   });
@@ -783,3 +1040,36 @@ export async function generateOrGetArticleAudio(slug: string): Promise<string> {
   pendingAudioMap.set(slug, promise);
   return promise;
 }
+
+export async function prewarmMissingNewsAudio(maxItems = 12): Promise<number> {
+  if (prewarmInProgress || !getGeminiApiKey()) return 0;
+  prewarmInProgress = true;
+  let warmed = 0;
+
+  try {
+    const db = loadDb();
+    const candidates = db.articles.slice(0, maxItems).filter((article) => {
+      const mp3Path = path.join(AUDIO_DIR, `${article.slug}.mp3`);
+      return !fs.existsSync(mp3Path);
+    });
+
+    for (const article of candidates) {
+      try {
+        await generateOrGetArticleAudio(article.slug);
+        warmed += 1;
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        // Oprim discret pre-generarea dacă apare limită de cotă, pentru a nu afecta site-ul
+        if (msg.includes('429') || msg.toLowerCase().includes('quota')) {
+          break;
+        }
+      }
+    }
+  } finally {
+    prewarmInProgress = false;
+  }
+
+  return warmed;
+}
+

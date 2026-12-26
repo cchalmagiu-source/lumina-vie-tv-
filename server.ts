@@ -581,10 +581,12 @@ async function startServer() {
     }
 
     try {
-      const wavPath = await generateOrGetArticleAudio(slug);
-      res.setHeader('Content-Type', 'audio/wav');
-      res.setHeader('Cache-Control', 'public, max-age=604800');
-      res.sendFile(wavPath);
+      const result = await generateOrGetArticleAudio(slug);
+      res.setHeader('Content-Type', result.contentType);
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+      res.setHeader('X-Audio-Mixed', result.mixed ? '1' : '0');
+      res.sendFile(result.filePath);
     } catch (err) {
       const message =
         err instanceof Error

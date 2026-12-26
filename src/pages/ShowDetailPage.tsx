@@ -4,6 +4,7 @@ import { Reveal } from '../components/Reveal';
 import { ShowArtwork } from '../components/ShowArtwork';
 import { ShowCard } from '../components/ShowCard';
 import { ShowVideoGallery } from '../components/ShowVideoGallery';
+import { ShareBar } from '../components/SocialShare';
 import { ORGANIZATION, SHOWS } from '../data/siteData';
 import { Link, usePageSeo } from '../lib/router';
 
@@ -90,6 +91,13 @@ export function ShowDetailPage({ slug }: ShowDetailPageProps) {
                 </Link>
               </div>
             </div>
+
+            <ShareBar
+              title={`${show.title} – Lumina Vie TV`}
+              description={show.shortDescription}
+              canonicalPath={`/emisiuni/${show.slug}`}
+              heading="Distribuie această emisiune"
+            />
           </div>
         ) : (
           <div className="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
@@ -167,6 +175,13 @@ export function ShowDetailPage({ slug }: ShowDetailPageProps) {
                     </Link>
                   </div>
                 </div>
+
+                <ShareBar
+                  title={`${show.title} – Lumina Vie TV`}
+                  description={show.shortDescription}
+                  canonicalPath={`/emisiuni/${show.slug}`}
+                  heading="Distribuie această emisiune"
+                />
               </div>
             </div>
           </div>

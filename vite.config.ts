@@ -71,10 +71,11 @@ export default defineConfig(() => {
               handler: 'NetworkOnly',
             },
             {
-              urlPattern: /^\/api\/news\/[^/]+\/audio$/,
+              urlPattern: /^\/api\/news\/[^/]+\/audio(\?.*)?$/,
               handler: 'CacheFirst',
               options: {
-                cacheName: 'lumina-vie-news-audio',
+                cacheName: 'lumina-vie-news-audio-v2',
+                rangeRequests: true,
                 expiration: {
                   maxEntries: 25,
                   maxAgeSeconds: 60 * 60 * 24 * 7,

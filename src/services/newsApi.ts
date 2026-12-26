@@ -24,6 +24,7 @@ export interface PublicNewsArticle {
   wordCount: number;
   audioUrl: string;
   audioReady: boolean;
+  audioMixed?: boolean;
   commentsCount: number;
 }
 

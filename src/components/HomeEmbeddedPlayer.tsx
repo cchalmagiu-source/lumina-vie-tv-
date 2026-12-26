@@ -198,9 +198,16 @@ export function HomeEmbeddedPlayer() {
                 </Link>
               </div>
 
-              <p className="text-[12px] leading-relaxed text-white/55">
-                Emisia live 24/7 se pregătește (februarie–martie 2027). Între timp poți
-                urmări episoadele înregistrate chiar aici.
+              <p className="text-[12px] leading-relaxed text-white/65">
+                Postul TV este în construcție — deocamdată nu emitem live, iar programul va
+                urma. Între timp poți urmări episoadele înregistrate sau te poți{' '}
+                <Link
+                  to="/implica-te"
+                  className="font-semibold text-[#C8A96B] underline underline-offset-2 hover:text-white"
+                >
+                  implica voluntar
+                </Link>
+                .
               </p>
             </div>
           </div>
