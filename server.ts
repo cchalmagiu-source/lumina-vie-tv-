@@ -27,9 +27,7 @@ import {
 } from './server/newsEngine.ts';
 import { loadOffensiveTermsDb } from './server/offensiveTerms.ts';
 import {
-  confirmAdminSetup,
   getAdminAuthStatus,
-  initAdminSetup,
   loginAdminStep1,
   revokeAdminBearerToken,
   verifyAdminBearerToken,
@@ -788,56 +786,23 @@ async function startServer() {
       configured: status.configured,
       mode: status.mode,
       totpConfigured: status.totpConfigured,
+      registrationClosed: true,
       authenticated: isRequestAdminAuthorized(req),
     });
   });
 
-  app.post('/api/admin/setup/init', async (req: Request, res: Response) => {
+  // Înregistrarea / adăugarea de noi administratori este dezactivată permanent
+  app.all('/api/admin/setup', (_req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
-    const username = typeof req.body?.username === 'string' ? req.body.username : '';
-    const password = typeof req.body?.password === 'string' ? req.body.password : '';
-    const currentPassword =
-      typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
-    try {
-      const result = await initAdminSetup({
-        username,
-        password,
-        currentPassword,
-        ip: getClientIp(req),
-      });
-      if (!result.ok) {
-        res.status(result.status).json({ error: result.error });
-        return;
-      }
-      res.json({
-        setupToken: result.setupToken,
-        qrCodeDataUrl: result.qrCodeDataUrl,
-        manualKey: result.manualKey,
-        username: result.username,
-        mode: result.mode,
-      });
-    } catch {
-      res.status(500).json({ error: 'Nu am putut inițializa configurarea 2FA.' });
-    }
+    res.status(403).json({
+      error: 'Înregistrarea de noi administratori este dezactivată permanent.',
+    });
   });
 
-  app.post('/api/admin/setup/confirm', (req: Request, res: Response) => {
+  app.all('/api/admin/setup/*splat', (_req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
-    const setupToken =
-      typeof req.body?.setupToken === 'string' ? req.body.setupToken : '';
-    const totpCode = typeof req.body?.totpCode === 'string' ? req.body.totpCode : '';
-    const result = confirmAdminSetup({
-      setupToken,
-      totpCode,
-      ip: getClientIp(req),
-    });
-    if (!result.ok) {
-      res.status(result.status).json({ error: result.error });
-      return;
-    }
-    res.status(201).json({
-      token: result.token,
-      recoveryCodes: result.recoveryCodes,
+    res.status(403).json({
+      error: 'Înregistrarea de noi administratori este dezactivată permanent.',
     });
   });
 

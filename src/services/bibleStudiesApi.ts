@@ -54,38 +54,16 @@ export interface AdminBibleStudiesResponse {
 
 export interface AdminAuthStatusResponse {
   configured: boolean;
-  mode: 'env' | 'claimed' | 'legacy_upgrade' | 'unclaimed';
+  mode: 'env' | 'claimed' | 'locked';
   totpConfigured: boolean;
+  registrationClosed?: boolean;
   authenticated: boolean;
 }
 
-export interface AdminSetupInitResponse {
-  setupToken: string;
-  qrCodeDataUrl: string;
-  manualKey: string;
-  username: string;
-  mode: 'initial' | 'legacy_upgrade';
+export interface AdminLoginStep1Response {
+  requiresTwoFactor: true;
+  mfaToken: string;
 }
-
-export interface AdminSetupConfirmResponse {
-  token: string;
-  recoveryCodes: string[];
-}
-
-export type AdminLoginStep1Response =
-  | {
-      requiresTwoFactor: true;
-      enrollmentRequired: false;
-      mfaToken: string;
-    }
-  | {
-      requiresTwoFactor: true;
-      enrollmentRequired: true;
-      setupToken: string;
-      qrCodeDataUrl: string;
-      manualKey: string;
-      username: string;
-    };
 
 export interface AdminVerify2FAResponse {
   token: string;
@@ -202,43 +180,6 @@ export async function fetchAdminStatus(
   return (await res.json()) as AdminAuthStatusResponse;
 }
 
-export async function initAdminSetup(params: {
-  username: string;
-  password: string;
-  currentPassword?: string;
-}): Promise<AdminSetupInitResponse> {
-  const res = await fetch('/api/admin/setup/init', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(params),
-  });
-  const data = (await res.json().catch(() => ({}))) as Partial<AdminSetupInitResponse> & {
-    error?: string;
-  };
-  if (!res.ok || !data.setupToken || !data.qrCodeDataUrl || !data.manualKey) {
-    throw new Error(data.error || 'Inițializarea configurării 2FA a eșuat.');
-  }
-  return data as AdminSetupInitResponse;
-}
-
-export async function confirmAdminSetup(params: {
-  setupToken: string;
-  totpCode: string;
-}): Promise<AdminSetupConfirmResponse> {
-  const res = await fetch('/api/admin/setup/confirm', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(params),
-  });
-  const data = (await res.json().catch(() => ({}))) as Partial<AdminSetupConfirmResponse> & {
-    error?: string;
-  };
-  if (!res.ok || !data.token || !Array.isArray(data.recoveryCodes)) {
-    throw new Error(data.error || 'Confirmarea codului de verificare a eșuat.');
-  }
-  return data as AdminSetupConfirmResponse;
-}
-
 export async function loginAdminStep1(params: {
   username: string;
   password: string;
@@ -251,10 +192,13 @@ export async function loginAdminStep1(params: {
   const data = (await res.json().catch(() => ({}))) as Partial<AdminLoginStep1Response> & {
     error?: string;
   };
-  if (!res.ok || !data.requiresTwoFactor) {
+  if (!res.ok || !data.requiresTwoFactor || !data.mfaToken) {
     throw new Error(data.error || 'Numele de utilizator sau parola este incorectă.');
   }
-  return data as AdminLoginStep1Response;
+  return {
+    requiresTwoFactor: true,
+    mfaToken: data.mfaToken,
+  };
 }
 
 export async function verifyAdminTwoFactor(params: {

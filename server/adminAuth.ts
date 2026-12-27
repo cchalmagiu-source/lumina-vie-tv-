@@ -1,7 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import QRCode from 'qrcode';
 
 // ============================================================================
 // Autentificare securizată administrator: Username + Parolă (scrypt) + 2FA TOTP
@@ -15,32 +14,22 @@ const ADMIN_AUTH_FILE = path.join(DATA_DIR, 'admin-auth.json');
 const ADMIN_SESSION_SECRET =
   process.env.SESSION_SECRET?.trim() || crypto.randomBytes(32).toString('hex');
 const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
-const SETUP_CHALLENGE_TTL_MS = 10 * 60 * 1000;
 const MFA_CHALLENGE_TTL_MS = 5 * 60 * 1000;
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILED_LOGIN_ATTEMPTS = 5;
 const MAX_FAILED_MFA_ATTEMPTS = 5;
 
-const TOTP_ISSUER = 'Lumina Vie TV';
 const TOTP_PERIOD_SECONDS = 30;
 const TOTP_DIGITS = 6;
 const TOTP_WINDOW_STEPS = 1;
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-const RECOVERY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const USERNAME_PATTERN = /^[a-z0-9._-]{3,40}$/;
 
-export type AdminAuthMode = 'env' | 'claimed' | 'legacy_upgrade' | 'unclaimed';
+export type AdminAuthMode = 'env' | 'claimed' | 'locked';
 
 interface StoredRecoveryCode {
   salt: string;
   hash: string;
   used: boolean;
-}
-
-interface LegacyAdminAuthStore {
-  salt: string;
-  hash: string;
-  claimedAt: string;
 }
 
 interface SecureAdminAuthStore {
@@ -64,20 +53,7 @@ interface EnvTotpBindingStore {
   claimedAt: string;
 }
 
-type AdminAuthFileRecord =
-  | LegacyAdminAuthStore
-  | SecureAdminAuthStore
-  | EnvTotpBindingStore;
-
-interface PendingSetupState {
-  mode: 'initial' | 'legacy_upgrade' | 'env_enroll';
-  username: string;
-  passwordSalt: string;
-  passwordHash: string;
-  totpSecret: string;
-  expiresAt: number;
-  failedAttempts: number;
-}
+type AdminAuthFileRecord = SecureAdminAuthStore | EnvTotpBindingStore;
 
 interface PendingMfaChallenge {
   username: string;
@@ -86,7 +62,6 @@ interface PendingMfaChallenge {
   failedAttempts: number;
 }
 
-const pendingSetups = new Map<string, PendingSetupState>();
 const pendingMfaChallenges = new Map<string, PendingMfaChallenge>();
 const revokedTokenIds = new Map<string, number>();
 const loginFailureBuckets = new Map<string, number[]>();
@@ -101,9 +76,6 @@ function ensureDataDir(): void {
 
 function pruneExpiredMaps(): void {
   const now = Date.now();
-  for (const [key, val] of pendingSetups.entries()) {
-    if (val.expiresAt <= now) pendingSetups.delete(key);
-  }
   for (const [key, val] of pendingMfaChallenges.entries()) {
     if (val.expiresAt <= now) pendingMfaChallenges.delete(key);
   }
@@ -149,11 +121,6 @@ function normalizeUsername(raw: string): string {
 
 function normalizeRecoveryCode(raw: string): string {
   return raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
-}
-
-function isStrongPassword(password: string): boolean {
-  if (password.length < 10 || password.length > 128) return false;
-  return /[a-zA-Z]/.test(password) && /[0-9]/.test(password);
 }
 
 // ============================================================================
@@ -247,56 +214,8 @@ export function verifyTotpCode(
   return { valid: false, matchedStep: -1 };
 }
 
-function buildOtpauthUri(username: string, secretBase32: string): string {
-  const label = `${TOTP_ISSUER}:${username}`;
-  const params = new URLSearchParams({
-    secret: secretBase32,
-    issuer: TOTP_ISSUER,
-    algorithm: 'SHA1',
-    digits: String(TOTP_DIGITS),
-    period: String(TOTP_PERIOD_SECONDS),
-  });
-  return `otpauth://totp/${encodeURIComponent(label)}?${params.toString()}`;
-}
-
-async function generateLocalQrDataUrl(otpauthUri: string): Promise<string> {
-  return QRCode.toDataURL(otpauthUri, {
-    width: 220,
-    margin: 2,
-    errorCorrectionLevel: 'M',
-    color: {
-      dark: '#101D35',
-      light: '#FFFFFF',
-    },
-  });
-}
-
-function generateRecoveryCodes(): { plaintext: string[]; stored: StoredRecoveryCode[] } {
-  const plaintext: string[] = [];
-  const stored: StoredRecoveryCode[] = [];
-
-  for (let i = 0; i < 8; i++) {
-    const bytes = crypto.randomBytes(8);
-    let raw = '';
-    for (let j = 0; j < 8; j++) {
-      raw += RECOVERY_ALPHABET[bytes[j] % RECOVERY_ALPHABET.length];
-    }
-    const formatted = `${raw.slice(0, 4)}-${raw.slice(4, 8)}`;
-    const salt = crypto.randomBytes(16).toString('hex');
-    const hash = hashSecretScrypt(raw, salt).toString('hex');
-    plaintext.push(formatted);
-    stored.push({ salt, hash, used: false });
-  }
-
-  return { plaintext, stored };
-}
-
-function formatSecretForDisplay(secret: string): string {
-  return secret.match(/.{1,4}/g)?.join(' ') ?? secret;
-}
-
 // ============================================================================
-// Citire/Scriere atomică a configurației de autentificare
+// Citire/Scriere atomică a configurației de autentificare (numai actualizare)
 // ============================================================================
 
 function getEnvCredentials(): {
@@ -338,9 +257,6 @@ function readAuthFile(): AdminAuthFileRecord | null {
     ) {
       return parsed as unknown as EnvTotpBindingStore;
     }
-    if (typeof parsed.salt === 'string' && typeof parsed.hash === 'string') {
-      return parsed as unknown as LegacyAdminAuthStore;
-    }
     return null;
   } catch {
     return null;
@@ -359,17 +275,9 @@ function isEnvBindingStore(
   );
 }
 
-function isLegacyStore(record: AdminAuthFileRecord | null): record is LegacyAdminAuthStore {
-  return Boolean(record && !('version' in record) && typeof record.salt === 'string');
-}
-
-function writeAuthFileAtomic(record: AdminAuthFileRecord, exclusive: boolean): void {
+function writeAuthFileAtomic(record: AdminAuthFileRecord): void {
   ensureDataDir();
   const payload = JSON.stringify(record, null, 2);
-  if (exclusive) {
-    fs.writeFileSync(ADMIN_AUTH_FILE, payload, { encoding: 'utf-8', flag: 'wx', mode: 0o600 });
-    return;
-  }
   const tmpPath = `${ADMIN_AUTH_FILE}.tmp.${process.pid}.${crypto.randomBytes(4).toString('hex')}`;
   fs.writeFileSync(tmpPath, payload, { encoding: 'utf-8', mode: 0o600 });
   fs.renameSync(tmpPath, ADMIN_AUTH_FILE);
@@ -399,6 +307,7 @@ export function getAdminAuthStatus(): {
   configured: boolean;
   mode: AdminAuthMode;
   totpConfigured: boolean;
+  registrationClosed: true;
 } {
   if (hasValidEnvPasswordAuth()) {
     const envTotp = getEffectiveEnvTotp();
@@ -406,6 +315,7 @@ export function getAdminAuthStatus(): {
       configured: true,
       mode: 'env',
       totpConfigured: Boolean(envTotp.source),
+      registrationClosed: true,
     };
   }
 
@@ -415,20 +325,16 @@ export function getAdminAuthStatus(): {
       configured: true,
       mode: 'claimed',
       totpConfigured: true,
-    };
-  }
-  if (isLegacyStore(record)) {
-    return {
-      configured: false,
-      mode: 'legacy_upgrade',
-      totpConfigured: false,
+      registrationClosed: true,
     };
   }
 
+  // Nu mai permitem configurarea sau înregistrarea de noi administratori din interfață
   return {
-    configured: false,
-    mode: 'unclaimed',
-    totpConfigured: false,
+    configured: true,
+    mode: 'locked',
+    totpConfigured: true,
+    registrationClosed: true,
   };
 }
 
@@ -450,224 +356,9 @@ function recordFailure(map: Map<string, number[]>, key: string): void {
 }
 
 // ============================================================================
-// Pasul 1 & 2: Configurare inițială (sau upgrade de la parolă simplă)
-// ============================================================================
-
-export async function initAdminSetup(params: {
-  username: string;
-  password: string;
-  currentPassword?: string;
-  ip: string;
-}): Promise<
-  | {
-      ok: true;
-      setupToken: string;
-      qrCodeDataUrl: string;
-      manualKey: string;
-      username: string;
-      mode: 'initial' | 'legacy_upgrade';
-    }
-  | { ok: false; error: string; status: number }
-> {
-  pruneExpiredMaps();
-  const status = getAdminAuthStatus();
-
-  if (status.mode === 'env' || status.mode === 'claimed') {
-    return {
-      ok: false,
-      error: 'Contul de administrator cu verificare în 2 pași este deja configurat.',
-      status: 409,
-    };
-  }
-
-  if (
-    !checkRateLimit(loginFailureBuckets, `setup:${params.ip}`, MAX_FAILED_LOGIN_ATTEMPTS)
-  ) {
-    return {
-      ok: false,
-      error: 'Prea multe încercări. Încearcă din nou peste 15 minute.',
-      status: 429,
-    };
-  }
-
-  if (status.mode === 'legacy_upgrade') {
-    const legacy = readAuthFile();
-    if (!isLegacyStore(legacy)) {
-      return { ok: false, error: 'Stare de configurare invalidă.', status: 500 };
-    }
-    const cur = (params.currentPassword || '').trim();
-    if (!cur || !verifySecretScrypt(cur, legacy.salt, legacy.hash)) {
-      recordFailure(loginFailureBuckets, `setup:${params.ip}`);
-      return {
-        ok: false,
-        error: 'Parola actuală de administrator este incorectă.',
-        status: 401,
-      };
-    }
-  }
-
-  const username = normalizeUsername(params.username || '');
-  if (!USERNAME_PATTERN.test(username)) {
-    return {
-      ok: false,
-      error:
-        'Numele de utilizator trebuie să aibă între 3 și 40 de caractere (litere mici, cifre, punct, cratimă sau liniuță jos).',
-      status: 400,
-    };
-  }
-
-  const password = (params.password || '').trim();
-  if (!isStrongPassword(password)) {
-    return {
-      ok: false,
-      error:
-        'Noua parolă trebuie să aibă cel puțin 10 caractere și să conțină atât litere, cât și cifre.',
-      status: 400,
-    };
-  }
-
-  if (pendingSetups.size >= 10) {
-    pendingSetups.clear();
-  }
-
-  const passwordSalt = crypto.randomBytes(16).toString('hex');
-  const passwordHash = hashSecretScrypt(password, passwordSalt).toString('hex');
-  const totpSecret = generateTotpSecret();
-  const setupToken = crypto.randomBytes(32).toString('base64url');
-  const setupMode = status.mode === 'legacy_upgrade' ? 'legacy_upgrade' : 'initial';
-
-  pendingSetups.set(setupToken, {
-    mode: setupMode,
-    username,
-    passwordSalt,
-    passwordHash,
-    totpSecret,
-    expiresAt: Date.now() + SETUP_CHALLENGE_TTL_MS,
-    failedAttempts: 0,
-  });
-
-  const otpauthUri = buildOtpauthUri(username, totpSecret);
-  const qrCodeDataUrl = await generateLocalQrDataUrl(otpauthUri);
-
-  return {
-    ok: true,
-    setupToken,
-    qrCodeDataUrl,
-    manualKey: formatSecretForDisplay(totpSecret),
-    username,
-    mode: setupMode,
-  };
-}
-
-export function confirmAdminSetup(params: {
-  setupToken: string;
-  totpCode: string;
-  ip: string;
-}):
-  | { ok: true; token: string; recoveryCodes: string[] }
-  | { ok: false; error: string; status: number } {
-  pruneExpiredMaps();
-  const pending = pendingSetups.get(params.setupToken);
-  if (!pending) {
-    return {
-      ok: false,
-      error: 'Sesiunea de configurare a expirat. Te rugăm să o iei de la capăt.',
-      status: 401,
-    };
-  }
-
-  const verified = verifyTotpCode(pending.totpSecret, params.totpCode, 0);
-  if (!verified.valid) {
-    pending.failedAttempts += 1;
-    recordFailure(mfaFailureBuckets, `setup:${params.ip}`);
-    if (pending.failedAttempts >= MAX_FAILED_MFA_ATTEMPTS) {
-      pendingSetups.delete(params.setupToken);
-      return {
-        ok: false,
-        error: 'Prea multe coduri incorecte. Reia configurarea de la început.',
-        status: 429,
-      };
-    }
-    return {
-      ok: false,
-      error: 'Codul din aplicația de autentificare este incorect. Verifică ora telefonului și încearcă din nou.',
-      status: 401,
-    };
-  }
-
-  const { plaintext, stored } = generateRecoveryCodes();
-  const nowIso = new Date().toISOString();
-
-  if (pending.mode === 'env_enroll') {
-    const record: EnvTotpBindingStore = {
-      version: 2,
-      envBoundUsername: pending.username,
-      totpSecret: pending.totpSecret,
-      recoveryCodes: stored,
-      lastUsedTotpStep: verified.matchedStep,
-      claimedAt: nowIso,
-    };
-    writeAuthFileAtomic(record, false);
-    pendingSetups.delete(params.setupToken);
-    return {
-      ok: true,
-      token: createAdminBearerToken(pending.username),
-      recoveryCodes: plaintext,
-    };
-  }
-
-  const status = getAdminAuthStatus();
-  if (pending.mode === 'initial' && status.mode !== 'unclaimed') {
-    pendingSetups.delete(params.setupToken);
-    return {
-      ok: false,
-      error: 'Contul de administrator a fost deja configurat.',
-      status: 409,
-    };
-  }
-
-  if (pending.mode === 'legacy_upgrade' && status.mode !== 'legacy_upgrade') {
-    pendingSetups.delete(params.setupToken);
-    return {
-      ok: false,
-      error: 'Actualizarea contului a fost deja finalizată.',
-      status: 409,
-    };
-  }
-
-  const record: SecureAdminAuthStore = {
-    version: 2,
-    username: pending.username,
-    passwordSalt: pending.passwordSalt,
-    passwordHash: pending.passwordHash,
-    totpSecret: pending.totpSecret,
-    recoveryCodes: stored,
-    lastUsedTotpStep: verified.matchedStep,
-    claimedAt: nowIso,
-    updatedAt: nowIso,
-  };
-
-  try {
-    writeAuthFileAtomic(record, pending.mode === 'initial');
-  } catch {
-    pendingSetups.delete(params.setupToken);
-    return {
-      ok: false,
-      error: 'Contul de administrator a fost deja configurat.',
-      status: 409,
-    };
-  }
-
-  pendingSetups.delete(params.setupToken);
-  return {
-    ok: true,
-    token: createAdminBearerToken(pending.username),
-    recoveryCodes: plaintext,
-  };
-}
-
-// ============================================================================
-// Login în 2 pași: Pasul 1 (Username + Parolă) -> Pasul 2 (TOTP / Recuperare)
+// Login în 2 pași pentru administratorul existent:
+// Pasul 1 (Username + Parolă) -> Pasul 2 (TOTP / Cod de recuperare)
+// Înregistrarea / adăugarea de noi administratori este DEZACTIVATĂ permanent.
 // ============================================================================
 
 export async function loginAdminStep1(params: {
@@ -679,16 +370,6 @@ export async function loginAdminStep1(params: {
       ok: true;
       requiresTwoFactor: true;
       mfaToken: string;
-      enrollmentRequired: false;
-    }
-  | {
-      ok: true;
-      requiresTwoFactor: true;
-      setupToken: string;
-      qrCodeDataUrl: string;
-      manualKey: string;
-      username: string;
-      enrollmentRequired: true;
     }
   | { ok: false; error: string; status: number }
 > {
@@ -703,11 +384,11 @@ export async function loginAdminStep1(params: {
   }
 
   const status = getAdminAuthStatus();
-  if (status.mode === 'unclaimed' || status.mode === 'legacy_upgrade') {
+  if (status.mode === 'locked') {
     return {
       ok: false,
-      error: 'Configurează mai întâi contul de administrator cu verificare în 2 pași.',
-      status: 409,
+      error: 'Autentificarea este blocată temporar. Adăugarea de noi administratori este dezactivată.',
+      status: 403,
     };
   }
 
@@ -745,33 +426,13 @@ export async function loginAdminStep1(params: {
       };
     }
 
-    // Dacă ADMIN_TOTP_SECRET nu e setat în env și nici nu există enrollment local,
-    // obligăm administratorul să înroleze 2FA imediat înainte de a primi sesiune!
+    // Nu permitem înrolarea 2FA din web nici în modul env — ADMIN_TOTP_SECRET trebuie configurat pe server
     const envTotp = getEffectiveEnvTotp();
     if (!envTotp.source) {
-      const totpSecret = generateTotpSecret();
-      const setupToken = crypto.randomBytes(32).toString('base64url');
-      pendingSetups.set(setupToken, {
-        mode: 'env_enroll',
-        username: env.username,
-        passwordSalt: '',
-        passwordHash: '',
-        totpSecret,
-        expiresAt: Date.now() + SETUP_CHALLENGE_TTL_MS,
-        failedAttempts: 0,
-      });
-      const otpauthUri = buildOtpauthUri(env.username, totpSecret);
-      const qrCodeDataUrl = await generateLocalQrDataUrl(otpauthUri);
-      loginFailureBuckets.delete(ipKey);
-      loginFailureBuckets.delete(accountKey);
       return {
-        ok: true,
-        requiresTwoFactor: true,
-        setupToken,
-        qrCodeDataUrl,
-        manualKey: formatSecretForDisplay(totpSecret),
-        username: env.username,
-        enrollmentRequired: true,
+        ok: false,
+        error: 'Verificarea în 2 pași trebuie configurată din variabilele serverului (ADMIN_TOTP_SECRET).',
+        status: 403,
       };
     }
 
@@ -788,11 +449,10 @@ export async function loginAdminStep1(params: {
       ok: true,
       requiresTwoFactor: true,
       mfaToken,
-      enrollmentRequired: false,
     };
   }
 
-  // Mod 'claimed' din data/admin-auth.json
+  // Mod 'claimed' din data/admin-auth.json (unic administrator deja înregistrat)
   const record = readAuthFile();
   if (!isSecureStore(record)) {
     return {
@@ -828,7 +488,6 @@ export async function loginAdminStep1(params: {
     ok: true,
     requiresTwoFactor: true,
     mfaToken,
-    enrollmentRequired: false,
   };
 }
 
@@ -933,7 +592,7 @@ export function verifyAdminTwoFactor(params: {
       if (!res.valid) {
         return handleFailure('Codul de recuperare este invalid sau a fost deja folosit.');
       }
-      writeAuthFileAtomic(envTotp.binding, false);
+      writeAuthFileAtomic(envTotp.binding);
       pendingMfaChallenges.delete(params.mfaToken);
       mfaFailureBuckets.delete(ipKey);
       return {
@@ -955,7 +614,7 @@ export function verifyAdminTwoFactor(params: {
 
     if (envTotp.source === 'file' && envTotp.binding) {
       envTotp.binding.lastUsedTotpStep = verified.matchedStep;
-      writeAuthFileAtomic(envTotp.binding, false);
+      writeAuthFileAtomic(envTotp.binding);
     } else {
       envLastUsedTotpSteps.set(challenge.username, verified.matchedStep);
     }
@@ -982,7 +641,7 @@ export function verifyAdminTwoFactor(params: {
       return handleFailure('Codul de recuperare este invalid sau a fost deja folosit.');
     }
     record.updatedAt = new Date().toISOString();
-    writeAuthFileAtomic(record, false);
+    writeAuthFileAtomic(record);
     pendingMfaChallenges.delete(params.mfaToken);
     mfaFailureBuckets.delete(ipKey);
     return {
@@ -1000,7 +659,7 @@ export function verifyAdminTwoFactor(params: {
 
   record.lastUsedTotpStep = verified.matchedStep;
   record.updatedAt = new Date().toISOString();
-  writeAuthFileAtomic(record, false);
+  writeAuthFileAtomic(record);
   pendingMfaChallenges.delete(params.mfaToken);
   mfaFailureBuckets.delete(ipKey);
 
