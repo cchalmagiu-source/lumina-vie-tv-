@@ -16,6 +16,7 @@ import { BibleStudiesPage } from './pages/BibleStudiesPage';
 import { ContactPage } from './pages/ContactPage';
 import { DonatePage } from './pages/DonatePage';
 import { HomePage } from './pages/HomePage';
+import { LegalHubPage } from './pages/LegalHubPage';
 import { PrivacyPolicyPage, TermsPage } from './pages/LegalPages';
 import { LiveTvPage } from './pages/LiveTvPage';
 import { NewsDetailPage } from './pages/NewsDetailPage';
@@ -74,6 +75,7 @@ function AppRoutes() {
   if (path === '/doneaza') return <DonatePage />;
   if (path === '/contact') return <ContactPage />;
   if (path === '/admin') return <AdminPage />;
+  if (path === '/legal') return <LegalHubPage />;
   if (path === '/politica-de-confidentialitate') return <PrivacyPolicyPage />;
   if (path === '/termeni-si-conditii') return <TermsPage />;
 

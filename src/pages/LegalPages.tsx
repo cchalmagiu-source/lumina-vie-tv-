@@ -1,6 +1,6 @@
 import { PageHeader } from '../components/PageHeader';
 import { ORGANIZATION } from '../data/siteData';
-import { usePageSeo } from '../lib/router';
+import { Link, usePageSeo } from '../lib/router';
 
 export function PrivacyPolicyPage() {
   usePageSeo(
@@ -49,8 +49,10 @@ export function PrivacyPolicyPage() {
             </h2>
             <p className="mt-3">
               Colectăm doar datele pe care alegi să ni le transmiți în mod voluntar prin
-              formularele de contact sau de înscriere pentru voluntariat (nume, adresă de
-              email, număr de telefon, domeniul dorit și mesajul transmis).
+              formularele de contact, înscriere pentru voluntariat, cereri de rugăciune (private
+              implicit, niciodată publicate), mărturii (publicate doar după aprobare
+              administrativă, fără date de contact) sau comentarii cu autentificare Google
+              (nume, adresă de email, număr de telefon, domeniul dorit și mesajul transmis).
             </p>
           </section>
 
@@ -85,8 +87,24 @@ export function PrivacyPolicyPage() {
             </h2>
             <p className="mt-3">
               Conform legislației privind protecția datelor (GDPR), ai dreptul de acces,
-              rectificare sau ștergere a datelor tale personale, precum și dreptul de a ne
-              solicita restricționarea prelucrării, scriindu-ne la {ORGANIZATION.email}.
+              rectificare, ștergere, restricționare, portabilitate și opoziție, scriindu-ne la{' '}
+              {ORGANIZATION.email}, precum și dreptul de a depune plângere la{' '}
+              <a
+                href="https://www.dataprotection.ro/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-[#101D35] underline decoration-[#C8A96B] underline-offset-4"
+              >
+                ANSPDCP
+              </a>
+              . Consultă și pagina completă{' '}
+              <Link
+                to="/legal"
+                className="font-semibold text-[#101D35] underline decoration-[#C8A96B] underline-offset-4"
+              >
+                Legal, Disclaimer și GDPR
+              </Link>
+              .
             </p>
           </section>
         </div>

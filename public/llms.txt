@@ -44,6 +44,7 @@ Lumina Vie TV este o platformă media creștină nondenominațională în limba 
 
 ## Politici și transparență
 
+- [Legal, Disclaimer și GDPR](https://luminavietv.ro/legal)
 - [Politica de confidențialitate](https://luminavietv.ro/politica-de-confidentialitate)
 - [Termeni și condiții](https://luminavietv.ro/termeni-si-conditii)
 

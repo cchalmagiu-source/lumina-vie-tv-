@@ -163,6 +163,12 @@ export function Footer() {
 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <Link
+              to="/legal"
+              className="font-medium text-white/85 transition-colors hover:text-white"
+            >
+              Legal &amp; GDPR
+            </Link>
+            <Link
               to="/politica-de-confidentialitate"
               className="transition-colors hover:text-white"
             >

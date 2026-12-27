@@ -149,6 +149,13 @@ const STATIC_ROUTE_SEO: Record<string, RouteSeoEntry> = {
     changefreq: 'monthly',
     priority: '0.7',
   },
+  '/legal': {
+    title: 'Legal, Disclaimer și GDPR – Lumina Vie TV',
+    description:
+      'Informații legale complete pentru luminavietv.ro: operator de date, disclaimer, GDPR / ANSPDCP, drepturi de autor, procedură de retragere, cookie-uri și donații.',
+    changefreq: 'monthly',
+    priority: '0.5',
+  },
   '/politica-de-confidentialitate': {
     title: 'Politica de confidențialitate – Lumina Vie TV',
     description:

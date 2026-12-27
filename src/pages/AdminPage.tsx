@@ -9,13 +9,13 @@ import {
   EyeOff,
   HeartHandshake,
   Home,
-  Lock,
   LogOut,
   Plus,
   ShieldCheck,
   Trash2,
   X,
 } from 'lucide-react';
+import { AdminAuthCard } from '../components/AdminAuthCard';
 import { AdminPrayerTestimoniesPanel } from '../components/AdminPrayerTestimoniesPanel';
 import { PageHeader } from '../components/PageHeader';
 import { Link, usePageSeo } from '../lib/router';
@@ -34,8 +34,7 @@ import {
   deleteAdminBibleStudy,
   fetchAdminBibleStudies,
   fetchAdminStatus,
-  loginAdmin,
-  setupInitialAdminPassword,
+  logoutAdmin,
   updateAdminBibleStudy,
 } from '../services/bibleStudiesApi';
 
@@ -99,10 +98,7 @@ export function AdminPage() {
   // Token păstrat exclusiv în memoria sesiunii React (niciodată în localStorage/sessionStorage)
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [authStatus, setAuthStatus] = useState<AdminAuthStatusResponse | null>(null);
-  const [passwordInput, setPasswordInput] = useState('');
-  const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
-  const [authError, setAuthError] = useState<string | null>(null);
-  const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<'studies' | 'prayers'>('studies');
   const [data, setData] = useState<AdminBibleStudiesResponse | null>(null);
@@ -126,7 +122,12 @@ export function AdminPage() {
     fetchAdminStatus(null)
       .then((status) => setAuthStatus(status))
       .catch(() =>
-        setAuthStatus({ configured: true, mode: 'env', authenticated: false })
+        setAuthStatus({
+          configured: true,
+          mode: 'claimed',
+          totpConfigured: true,
+          authenticated: false,
+        })
       );
   }, []);
 
@@ -166,44 +167,18 @@ export function AdminPage() {
     [categories]
   );
 
-  const handleAuthSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setAuthError(null);
-
-    if (authStatus && !authStatus.configured) {
-      if (passwordInput.trim().length < 8) {
-        setAuthError('Parola trebuie să aibă cel puțin 8 caractere.');
-        return;
-      }
-      if (passwordInput !== confirmPasswordInput) {
-        setAuthError('Parolele nu coincid.');
-        return;
-      }
-      setAuthSubmitting(true);
-      try {
-        const token = await setupInitialAdminPassword(passwordInput);
-        setAdminToken(token);
-        setPasswordInput('');
-        setConfirmPasswordInput('');
-        setAuthStatus({ configured: true, mode: 'claimed', authenticated: true });
-      } catch (err) {
-        setAuthError(err instanceof Error ? err.message : 'Configurarea a eșuat.');
-      } finally {
-        setAuthSubmitting(false);
-      }
-      return;
+  const handleLogout = async () => {
+    const tokenToRevoke = adminToken;
+    setAdminToken(null);
+    setData(null);
+    setSubmissionsData(null);
+    setRecoveryNotice(null);
+    if (tokenToRevoke) {
+      await logoutAdmin(tokenToRevoke);
     }
-
-    setAuthSubmitting(true);
-    try {
-      const token = await loginAdmin(passwordInput);
-      setAdminToken(token);
-      setPasswordInput('');
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Parolă incorectă.');
-    } finally {
-      setAuthSubmitting(false);
-    }
+    fetchAdminStatus(null)
+      .then((status) => setAuthStatus(status))
+      .catch(() => undefined);
   };
 
   const openCreateForm = () => {
@@ -301,99 +276,22 @@ export function AdminPage() {
 
       <section className="mx-auto max-w-[1380px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
         {!adminToken ? (
-          <div className="mx-auto max-w-md rounded-lg border border-[#E6E3DC] bg-white p-6 shadow-[0_14px_34px_-24px_rgba(16,29,53,0.22)] sm:p-8">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-md bg-[#101D35] text-[#C8A96B]">
-                <Lock className="h-5 w-5" />
-              </span>
-              <div>
-                <h2 className="font-serif text-[22px] font-medium text-[#101D35]">
-                  {authStatus && !authStatus.configured
-                    ? 'Configurare parolă administrator'
-                    : 'Autentificare administrator'}
-                </h2>
-                <p className="text-[13px] text-[#5B6270]">
-                  Acces protejat pentru studii biblice, rugăciuni și mărturii.
-                </p>
-              </div>
-            </div>
-
-            {authStatus && !authStatus.configured && (
-              <p className="mt-4 rounded-md border border-[#E6E3DC] bg-[#FAFAF8] p-3.5 text-[13px] leading-relaxed text-[#5B6270]">
-                Aceasta este prima configurare. Alege o parolă de administrare (minim 8
-                caractere). Pentru producție poți seta oricând variabila{' '}
-                <strong className="text-[#101D35]">ADMIN_PASSCODE</strong> în mediul de
-                găzduire.
-              </p>
-            )}
-
-            <form onSubmit={handleAuthSubmit} className="mt-5 space-y-4">
-              <div>
-                <label
-                  htmlFor="admin-password"
-                  className="block text-[13.5px] font-semibold text-[#101D35]"
-                >
-                  Parolă de administrare
-                </label>
-                <input
-                  id="admin-password"
-                  type="password"
-                  required
-                  minLength={authStatus && !authStatus.configured ? 8 : 1}
-                  value={passwordInput}
-                  onChange={(e) => setPasswordInput(e.target.value)}
-                  autoComplete={
-                    authStatus && !authStatus.configured
-                      ? 'new-password'
-                      : 'current-password'
-                  }
-                  className="mt-1.5 w-full rounded-md border border-[#D8D3C8] bg-[#FAFAF8] px-3.5 py-2.5 text-[15px] text-[#101D35] focus:border-[#101D35] focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              {authStatus && !authStatus.configured && (
-                <div>
-                  <label
-                    htmlFor="admin-password-confirm"
-                    className="block text-[13.5px] font-semibold text-[#101D35]"
-                  >
-                    Confirmă parola
-                  </label>
-                  <input
-                    id="admin-password-confirm"
-                    type="password"
-                    required
-                    minLength={8}
-                    value={confirmPasswordInput}
-                    onChange={(e) => setConfirmPasswordInput(e.target.value)}
-                    autoComplete="new-password"
-                    className="mt-1.5 w-full rounded-md border border-[#D8D3C8] bg-[#FAFAF8] px-3.5 py-2.5 text-[15px] text-[#101D35] focus:border-[#101D35] focus:bg-white focus:outline-none"
-                  />
-                </div>
-              )}
-
-              {authError && (
-                <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-[13px] text-red-800">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{authError}</span>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={authSubmitting}
-                className="btn-premium inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-md bg-[#101D35] px-5 text-[14px] font-semibold text-white hover:bg-[#1B2F54] disabled:opacity-60"
-              >
-                {authSubmitting
-                  ? 'Se verifică...'
-                  : authStatus && !authStatus.configured
-                    ? 'Setează parola și intră în panou'
-                    : 'Intră în panoul de administrare'}
-              </button>
-            </form>
-          </div>
+          <AdminAuthCard
+            authStatus={authStatus}
+            onAuthenticated={(token, updatedStatus, notice) => {
+              setAdminToken(token);
+              if (updatedStatus) setAuthStatus(updatedStatus);
+              setRecoveryNotice(notice ?? null);
+            }}
+          />
         ) : (
           <div className="space-y-8">
+            {recoveryNotice && (
+              <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-4 text-[14px] text-amber-900">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{recoveryNotice}</span>
+              </div>
+            )}
             {/* Navigare secțiuni panou administrare */}
             <div className="flex flex-col justify-between gap-3 rounded-lg border border-[#E6E3DC] bg-white p-3 sm:flex-row sm:items-center sm:p-3.5">
               <div
@@ -449,11 +347,7 @@ export function AdminPage() {
 
               <button
                 type="button"
-                onClick={() => {
-                  setAdminToken(null);
-                  setData(null);
-                  setSubmissionsData(null);
-                }}
+                onClick={handleLogout}
                 className="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#E6E3DC] bg-white px-3.5 text-[13px] font-medium text-[#5B6270] hover:text-[#101D35]"
               >
                 <LogOut className="h-4 w-4" />

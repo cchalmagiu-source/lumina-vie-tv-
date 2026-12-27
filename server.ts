@@ -27,16 +27,20 @@ import {
 } from './server/newsEngine.ts';
 import { loadOffensiveTermsDb } from './server/offensiveTerms.ts';
 import {
-  claimInitialAdminPassword,
-  createAdminBearerToken,
+  confirmAdminSetup,
+  getAdminAuthStatus,
+  initAdminSetup,
+  loginAdminStep1,
+  revokeAdminBearerToken,
+  verifyAdminBearerToken,
+  verifyAdminTwoFactor,
+} from './server/adminAuth.ts';
+import {
   createBibleStudy,
   deleteBibleStudy,
-  getAdminAuthStatus,
   getAdminBibleStudies,
   getPublicBibleStudies,
   updateBibleStudy,
-  verifyAdminBearerToken,
-  verifyAdminPassword,
 } from './server/bibleStudiesStore.ts';
 import {
   createPublicSubmission,
@@ -763,14 +767,14 @@ async function startServer() {
   // Studii Biblice (BibleTalk.tv · CC BY-NC-SA 4.0) & Administrare securizată
   // =========================================================================
 
-  const adminLoginAttempts = new Map<string, number[]>();
-
+  // Accesul la /api/admin/* necesită EXCLUSIV sesiune admin trecută prin
+  // username + parolă + verificare în 2 pași (2FA TOTP / cod de recuperare).
   const isRequestAdminAuthorized = (req: Request): boolean => {
-    const authHeader = req.headers.authorization;
-    if (verifyAdminBearerToken(authHeader)) return true;
-    const googleUser = verifySessionToken(authHeader);
-    return Boolean(googleUser && isModerationAdmin(googleUser));
+    return verifyAdminBearerToken(req.headers.authorization);
   };
+
+  const getClientIp = (req: Request): string =>
+    req.ip || req.socket.remoteAddress || 'unknown';
 
   app.get('/api/bible-studies', (_req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'public, max-age=60');
@@ -781,52 +785,108 @@ async function startServer() {
     const status = getAdminAuthStatus();
     res.setHeader('Cache-Control', 'no-store');
     res.json({
-      ...status,
+      configured: status.configured,
+      mode: status.mode,
+      totpConfigured: status.totpConfigured,
       authenticated: isRequestAdminAuthorized(req),
     });
   });
 
-  app.post('/api/admin/setup', (req: Request, res: Response) => {
+  app.post('/api/admin/setup/init', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const username = typeof req.body?.username === 'string' ? req.body.username : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
-    const result = claimInitialAdminPassword(password);
+    const currentPassword =
+      typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
+    try {
+      const result = await initAdminSetup({
+        username,
+        password,
+        currentPassword,
+        ip: getClientIp(req),
+      });
+      if (!result.ok) {
+        res.status(result.status).json({ error: result.error });
+        return;
+      }
+      res.json({
+        setupToken: result.setupToken,
+        qrCodeDataUrl: result.qrCodeDataUrl,
+        manualKey: result.manualKey,
+        username: result.username,
+        mode: result.mode,
+      });
+    } catch {
+      res.status(500).json({ error: 'Nu am putut inițializa configurarea 2FA.' });
+    }
+  });
+
+  app.post('/api/admin/setup/confirm', (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const setupToken =
+      typeof req.body?.setupToken === 'string' ? req.body.setupToken : '';
+    const totpCode = typeof req.body?.totpCode === 'string' ? req.body.totpCode : '';
+    const result = confirmAdminSetup({
+      setupToken,
+      totpCode,
+      ip: getClientIp(req),
+    });
     if (!result.ok) {
       res.status(result.status).json({ error: result.error });
       return;
     }
-    res.status(201).json({ token: result.token });
+    res.status(201).json({
+      token: result.token,
+      recoveryCodes: result.recoveryCodes,
+    });
   });
 
-  app.post('/api/admin/login', (req: Request, res: Response) => {
-    const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    const now = Date.now();
-    const recent = (adminLoginAttempts.get(ip) || []).filter(
-      (ts) => now - ts < 15 * 60 * 1000
-    );
-    if (recent.length >= 10) {
-      res.status(429).json({
-        error: 'Prea multe încercări de autentificare. Încearcă din nou în câteva minute.',
-      });
-      return;
-    }
-
-    const status = getAdminAuthStatus();
-    if (!status.configured) {
-      res.status(409).json({
-        error: 'Parola de administrare nu este configurată încă. Setează parola inițială.',
-      });
-      return;
-    }
-
+  app.post('/api/admin/login', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const username = typeof req.body?.username === 'string' ? req.body.username : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
-    if (!verifyAdminPassword(password)) {
-      recent.push(now);
-      adminLoginAttempts.set(ip, recent);
-      res.status(401).json({ error: 'Parola de administrare este incorectă.' });
+    try {
+      const result = await loginAdminStep1({
+        username,
+        password,
+        ip: getClientIp(req),
+      });
+      if (!result.ok) {
+        res.status(result.status).json({ error: result.error });
+        return;
+      }
+      res.json(result);
+    } catch {
+      res.status(500).json({ error: 'Eroare la verificarea datelor de autentificare.' });
+    }
+  });
+
+  app.post('/api/admin/verify-2fa', (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const mfaToken = typeof req.body?.mfaToken === 'string' ? req.body.mfaToken : '';
+    const code = typeof req.body?.code === 'string' ? req.body.code : '';
+    const useRecoveryCode = Boolean(req.body?.useRecoveryCode);
+    const result = verifyAdminTwoFactor({
+      mfaToken,
+      code,
+      useRecoveryCode,
+      ip: getClientIp(req),
+    });
+    if (!result.ok) {
+      res.status(result.status).json({ error: result.error });
       return;
     }
+    res.json({
+      token: result.token,
+      method: result.method,
+      remainingRecoveryCodes: result.remainingRecoveryCodes,
+    });
+  });
 
-    adminLoginAttempts.delete(ip);
-    res.json({ token: createAdminBearerToken() });
+  app.post('/api/admin/logout', (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    revokeAdminBearerToken(req.headers.authorization);
+    res.json({ ok: true });
   });
 
   app.get('/api/admin/bible-studies', (req: Request, res: Response) => {

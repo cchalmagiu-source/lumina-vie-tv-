@@ -54,8 +54,43 @@ export interface AdminBibleStudiesResponse {
 
 export interface AdminAuthStatusResponse {
   configured: boolean;
-  mode: 'env' | 'claimed' | 'unclaimed';
+  mode: 'env' | 'claimed' | 'legacy_upgrade' | 'unclaimed';
+  totpConfigured: boolean;
   authenticated: boolean;
+}
+
+export interface AdminSetupInitResponse {
+  setupToken: string;
+  qrCodeDataUrl: string;
+  manualKey: string;
+  username: string;
+  mode: 'initial' | 'legacy_upgrade';
+}
+
+export interface AdminSetupConfirmResponse {
+  token: string;
+  recoveryCodes: string[];
+}
+
+export type AdminLoginStep1Response =
+  | {
+      requiresTwoFactor: true;
+      enrollmentRequired: false;
+      mfaToken: string;
+    }
+  | {
+      requiresTwoFactor: true;
+      enrollmentRequired: true;
+      setupToken: string;
+      qrCodeDataUrl: string;
+      manualKey: string;
+      username: string;
+    };
+
+export interface AdminVerify2FAResponse {
+  token: string;
+  method: 'totp' | 'recovery';
+  remainingRecoveryCodes?: number;
 }
 
 export const FALLBACK_BIBLE_STUDY_CATEGORIES: BibleStudyCategory[] = [
@@ -167,30 +202,87 @@ export async function fetchAdminStatus(
   return (await res.json()) as AdminAuthStatusResponse;
 }
 
-export async function setupInitialAdminPassword(password: string): Promise<string> {
-  const res = await fetch('/api/admin/setup', {
+export async function initAdminSetup(params: {
+  username: string;
+  password: string;
+  currentPassword?: string;
+}): Promise<AdminSetupInitResponse> {
+  const res = await fetch('/api/admin/setup/init', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ password }),
+    body: JSON.stringify(params),
   });
-  const data = (await res.json()) as { token?: string; error?: string };
-  if (!res.ok || !data.token) {
-    throw new Error(data.error || 'Configurarea parolei a eșuat.');
+  const data = (await res.json().catch(() => ({}))) as Partial<AdminSetupInitResponse> & {
+    error?: string;
+  };
+  if (!res.ok || !data.setupToken || !data.qrCodeDataUrl || !data.manualKey) {
+    throw new Error(data.error || 'Inițializarea configurării 2FA a eșuat.');
   }
-  return data.token;
+  return data as AdminSetupInitResponse;
 }
 
-export async function loginAdmin(password: string): Promise<string> {
+export async function confirmAdminSetup(params: {
+  setupToken: string;
+  totpCode: string;
+}): Promise<AdminSetupConfirmResponse> {
+  const res = await fetch('/api/admin/setup/confirm', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  const data = (await res.json().catch(() => ({}))) as Partial<AdminSetupConfirmResponse> & {
+    error?: string;
+  };
+  if (!res.ok || !data.token || !Array.isArray(data.recoveryCodes)) {
+    throw new Error(data.error || 'Confirmarea codului de verificare a eșuat.');
+  }
+  return data as AdminSetupConfirmResponse;
+}
+
+export async function loginAdminStep1(params: {
+  username: string;
+  password: string;
+}): Promise<AdminLoginStep1Response> {
   const res = await fetch('/api/admin/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ password }),
+    body: JSON.stringify(params),
   });
-  const data = (await res.json()) as { token?: string; error?: string };
-  if (!res.ok || !data.token) {
-    throw new Error(data.error || 'Autentificarea a eșuat.');
+  const data = (await res.json().catch(() => ({}))) as Partial<AdminLoginStep1Response> & {
+    error?: string;
+  };
+  if (!res.ok || !data.requiresTwoFactor) {
+    throw new Error(data.error || 'Numele de utilizator sau parola este incorectă.');
   }
-  return data.token;
+  return data as AdminLoginStep1Response;
+}
+
+export async function verifyAdminTwoFactor(params: {
+  mfaToken: string;
+  code: string;
+  useRecoveryCode?: boolean;
+}): Promise<AdminVerify2FAResponse> {
+  const res = await fetch('/api/admin/verify-2fa', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  const data = (await res.json().catch(() => ({}))) as Partial<AdminVerify2FAResponse> & {
+    error?: string;
+  };
+  if (!res.ok || !data.token) {
+    throw new Error(data.error || 'Codul de verificare este incorect.');
+  }
+  return data as AdminVerify2FAResponse;
+}
+
+export async function logoutAdmin(token: string): Promise<void> {
+  await fetch('/api/admin/logout', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  }).catch(() => {
+    // Ștergem sesiunea local chiar dacă cererea de rețea eșuează
+  });
 }
 
 export async function fetchAdminBibleStudies(
