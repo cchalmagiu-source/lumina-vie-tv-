@@ -132,8 +132,8 @@ export const HERO_BANNERS: HeroBannerItem[] = [
   },
   {
     id: 'marturii-vii',
-    image: '/src/assets/images/news_worship_gathering_1798273689246.jpg',
-    imageAlt: 'Comunitate creștină adunată în închinare și părtășie',
+    image: '/src/assets/images/banner_marturii_fellowship_1798403396227.jpg',
+    imageAlt: 'Comunitate creștină adunată în închinare și părtășie cu fața spre cruce și cântăreți',
     title: 'Mărturii reale despre credință vie.',
     subtitle: 'Lumina care aduce speranță prin vieți transformate',
     description:

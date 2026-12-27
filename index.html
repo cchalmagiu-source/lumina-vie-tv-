@@ -6,17 +6,27 @@
     <title>Lumina Vie TV – Televiziune creștină nondenominațională</title>
     <meta
       name="description"
-      content="Lumina care aduce speranță în fiecare casă. Evanghelia Domnului Isus Hristos, emisiuni creștine, mărturii, program TV și știri."
+      content="Lumina Vie TV este o televiziune creștină nondenominațională din România: emisiuni biblice, studii biblice cu subtitrare în română, mărturii, rugăciune privată și știri creștine."
     />
-    <meta name="robots" content="index, follow" />
+    <meta
+      name="keywords"
+      content="Lumina Vie TV, televiziune crestina, TV crestin Romania, studii biblice in romana, De vorba cu Iisus, cereri de rugaciune, marturii crestine, stiri crestine, televiziune nondenominationala, Hălmagiu"
+    />
+    <meta name="author" content="Asociația Centru Creștin Hălmagiu" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="alternate" type="text/plain" title="Informații pentru asistenți AI" href="https://luminavietv.ro/llms.txt" />
     <meta name="theme-color" content="#101D35" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="LuminaVieTV" />
     <link rel="canonical" href="https://luminavietv.ro/" />
+    <link rel="alternate" hreflang="ro" href="https://luminavietv.ro/" />
+    <link rel="alternate" hreflang="x-default" href="https://luminavietv.ro/" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
@@ -25,17 +35,24 @@
     <meta property="og:title" content="Lumina Vie TV – Televiziune creștină nondenominațională" />
     <meta
       property="og:description"
-      content="Evanghelia Domnului Isus Hristos, transmisă cu adevăr, dragoste și credință. O televiziune creștină pentru toți oamenii."
+      content="Evanghelia Domnului Isus Hristos, transmisă cu adevăr, dragoste și credință. Emisiuni creștine, studii biblice, cereri de rugăciune, mărturii și știri în limba română."
     />
     <meta property="og:url" content="https://luminavietv.ro/" />
+    <meta property="og:image" content="https://luminavietv.ro/og-lumina-vie-tv.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1376" />
+    <meta property="og:image:height" content="768" />
+    <meta property="og:image:alt" content="Lumina Vie TV – Televiziune creștină nondenominațională din România" />
 
-    <!-- Twitter Card -->
+    <!-- Twitter / X Card -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Lumina Vie TV – Televiziune creștină nondenominațională" />
     <meta
       name="twitter:description"
-      content="Evanghelia Domnului Isus Hristos, transmisă cu adevăr, dragoste și credință. O televiziune creștină pentru toți oamenii."
+      content="Evanghelia Domnului Isus Hristos, transmisă cu adevăr, dragoste și credință. Emisiuni creștine, studii biblice, cereri de rugăciune, mărturii și știri în limba română."
     />
+    <meta name="twitter:image" content="https://luminavietv.ro/og-lumina-vie-tv.jpg" />
+    <meta name="twitter:image:alt" content="Lumina Vie TV – Televiziune creștină nondenominațională" />
 
     <!-- Typography (Romanian diacritics supported via latin-ext) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -45,24 +62,113 @@
       rel="stylesheet"
     />
 
-    <!-- Structured Data -->
+    <!-- Structured Data (JSON-LD @graph for Google Search & AI Engines) -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "BroadcastService",
-        "name": "Lumina Vie TV",
-        "broadcastDisplayName": "Lumina Vie TV",
-        "description": "O televiziune creștină nondenominațională, pentru toți oamenii.",
-        "url": "https://luminavietv.ro/",
-        "inLanguage": "ro",
-        "broadcaster": {
-          "@type": "Organization",
-          "name": "Asociația Centru Creștin Hălmagiu",
-          "taxID": "55999818",
-          "email": "info@luminavietv.ro",
-          "telephone": "+40772211762",
-          "url": "https://luminavietv.ro/"
-        }
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://luminavietv.ro/#organization",
+            "name": "Lumina Vie TV",
+            "legalName": "Asociația Centru Creștin Hălmagiu",
+            "taxID": "55999818",
+            "url": "https://luminavietv.ro/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://luminavietv.ro/pwa-512x512.png",
+              "width": 512,
+              "height": 512
+            },
+            "image": "https://luminavietv.ro/og-lumina-vie-tv.jpg",
+            "email": "info@luminavietv.ro",
+            "telephone": "+40772211762",
+            "address": {
+              "@type": "PostalAddress",
+              "streetAddress": "Calea Moților 108",
+              "addressLocality": "Hălmagiu",
+              "addressRegion": "Arad",
+              "postalCode": "317160",
+              "addressCountry": "RO"
+            },
+            "sameAs": [
+              "https://www.youtube.com/@LuminaVieTV",
+              "https://www.facebook.com/luminavietv/"
+            ],
+            "contactPoint": {
+              "@type": "ContactPoint",
+              "contactType": "customer support",
+              "email": "info@luminavietv.ro",
+              "telephone": "+40772211762",
+              "availableLanguage": ["ro"]
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://luminavietv.ro/#website",
+            "url": "https://luminavietv.ro/",
+            "name": "Lumina Vie TV",
+            "description": "O televiziune creștină nondenominațională, pentru toți oamenii.",
+            "inLanguage": "ro",
+            "publisher": {
+              "@id": "https://luminavietv.ro/#organization"
+            }
+          },
+          {
+            "@type": "BroadcastService",
+            "@id": "https://luminavietv.ro/#broadcast",
+            "name": "Lumina Vie TV",
+            "broadcastDisplayName": "Lumina Vie TV",
+            "description": "Televiziune creștină nondenominațională din România cu emisiuni biblice, studii biblice, mărturii reale, cereri de rugăciune private și știri creștine.",
+            "url": "https://luminavietv.ro/",
+            "inLanguage": "ro",
+            "areaServed": [
+              { "@type": "Country", "name": "România" },
+              { "@type": "Place", "name": "Diaspora română" }
+            ],
+            "broadcaster": {
+              "@id": "https://luminavietv.ro/#organization"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://luminavietv.ro/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Ce este Lumina Vie TV?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Lumina Vie TV (luminavietv.ro) este o televiziune creștină nondenominațională din România, administrată de Asociația Centru Creștin Hălmagiu, dedicată transmiterii Evangheliei Domnului Isus Hristos prin emisiuni, studii biblice, mărturii, cereri de rugăciune și știri creștine în limba română."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Este gratuit accesul la emisiuni și studii biblice?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Da. Emisiunile, studiile biblice și accesul la site-ul și aplicația Lumina Vie TV sunt gratuite pentru toți vizitatorii. Misiunea este susținută benevol prin donații și voluntariat."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Unde pot trimite o cerere de rugăciune confidențială sau o mărturie?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Pe pagina https://luminavietv.ro/rugaciune-si-marturii poți trimite o cerere de rugăciune privată (care nu este publicată niciodată pe site) sau o mărturie care este verificată și aprobată administrativ înainte de publicare, fără expunerea datelor de contact."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Cum pot susține sau deveni voluntar la Lumina Vie TV?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Te poți înscrie ca voluntar pe https://luminavietv.ro/implica-te sau poți susține financiar misiunea prin card sau transfer bancar (RON, EUR, USD, GBP) pe https://luminavietv.ro/doneaza."
+                }
+              }
+            ]
+          }
+        ]
       }
     </script>
   </head>

@@ -45,6 +45,7 @@ import {
   getPublicApprovedTestimonies,
   updateAdminSubmission,
 } from './server/prayerAndTestimoniesStore.ts';
+import { buildDynamicSitemapXml, injectSeoIntoHtml } from './server/seoMetadata.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -970,6 +971,33 @@ async function startServer() {
     res.json({ ok: true, data: getAdminSubmissions() });
   });
 
+  // Sitemap dinamic (include automat toate paginile + articolele de știri)
+  app.get('/sitemap.xml', (_req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=1800');
+    res.send(buildDynamicSitemapXml());
+  });
+
+  // Fișier llms.txt cu Content-Type explicit pentru asistenții și motoarele AI
+  app.get('/llms.txt', (_req: Request, res: Response) => {
+    const publicLlms = path.resolve(__dirname, 'public', 'llms.txt');
+    const distLlms = path.resolve(__dirname, 'dist', 'llms.txt');
+    const filePath = IS_PRODUCTION && fs.existsSync(distLlms) ? distLlms : publicLlms;
+    if (fs.existsSync(filePath)) {
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.sendFile(filePath);
+    } else {
+      res.status(404).type('text/plain').send('Not found');
+    }
+  });
+
+  // Previne indexarea panoului /admin de către motoarele de căutare
+  app.use('/admin', (_req: Request, res: Response, next) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    next();
+  });
+
   // Fallback JSON pentru orice altă rută /api necunoscută
   app.use('/api', (_req: Request, res: Response) => {
     res.status(404).json({ error: 'Endpoint inexistent.' });
@@ -985,10 +1013,13 @@ async function startServer() {
   } else {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir, { index: false }));
-    app.use((_req: Request, res: Response) => {
+    app.use((req: Request, res: Response) => {
       const indexPath = path.join(distDir, 'index.html');
       if (fs.existsSync(indexPath)) {
-        res.sendFile(indexPath);
+        const rawHtml = fs.readFileSync(indexPath, 'utf-8');
+        const seoHtml = injectSeoIntoHtml(rawHtml, req.path);
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.send(seoHtml);
       } else {
         res.status(404).send('Aplicația nu a fost compilată încă.');
       }

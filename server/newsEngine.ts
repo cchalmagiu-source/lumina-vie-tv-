@@ -88,7 +88,7 @@ const BATCH_UPDATE = { neoprotestant: 2, catholic: 1, orthodox: 1 } as const;
 
 const EDITORIAL_IMAGES: Record<string, { src: string; alt: string }> = {
   worship: {
-    src: '/src/assets/images/news_worship_gathering_1798273689246.jpg',
+    src: '/src/assets/images/banner_marturii_fellowship_1798403396227.jpg',
     alt: 'Comunitate creștină adunată în închinare într-un lăcaș luminos',
   },
   bible: {
