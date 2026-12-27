@@ -67,6 +67,7 @@ const revokedTokenIds = new Map<string, number>();
 const loginFailureBuckets = new Map<string, number[]>();
 const mfaFailureBuckets = new Map<string, number[]>();
 const envLastUsedTotpSteps = new Map<string, number>();
+const envUsedRecoveryHashes = new Set<string>();
 
 function ensureDataDir(): void {
   if (!fs.existsSync(DATA_DIR)) {
@@ -218,14 +219,28 @@ export function verifyTotpCode(
 // Citire/Scriere atomică a configurației de autentificare (numai actualizare)
 // ============================================================================
 
+function cleanEnvValue(name: string): string {
+  const raw = (process.env[name] || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+  if (!raw) return '';
+  const prefix = new RegExp(`^${name}\\s*=\\s*`, 'i');
+  let val = raw.replace(prefix, '').trim();
+  if (
+    (val.startsWith('"') && val.endsWith('"')) ||
+    (val.startsWith("'") && val.endsWith("'"))
+  ) {
+    val = val.slice(1, -1).trim();
+  }
+  return val;
+}
+
 function getEnvCredentials(): {
   username: string;
   password: string;
   totpSecret: string;
 } {
-  const username = normalizeUsername(process.env.ADMIN_USERNAME || '');
-  const password = (process.env.ADMIN_PASSCODE || '').trim();
-  const totpSecret = (process.env.ADMIN_TOTP_SECRET || '').trim().toUpperCase().replace(/\s+/g, '');
+  const username = normalizeUsername(cleanEnvValue('ADMIN_USERNAME'));
+  const password = cleanEnvValue('ADMIN_PASSCODE');
+  const totpSecret = cleanEnvValue('ADMIN_TOTP_SECRET').toUpperCase().replace(/\s+/g, '');
   return { username, password, totpSecret };
 }
 
@@ -234,30 +249,59 @@ function hasValidEnvPasswordAuth(): boolean {
   return env.username.length > 0 && env.password.length > 0;
 }
 
+function parseAuthRecord(parsed: Record<string, unknown>): AdminAuthFileRecord | null {
+  if (
+    parsed.version === 2 &&
+    typeof parsed.username === 'string' &&
+    typeof parsed.passwordSalt === 'string' &&
+    typeof parsed.passwordHash === 'string' &&
+    typeof parsed.totpSecret === 'string' &&
+    Array.isArray(parsed.recoveryCodes)
+  ) {
+    return parsed as unknown as SecureAdminAuthStore;
+  }
+  if (
+    parsed.version === 2 &&
+    typeof parsed.envBoundUsername === 'string' &&
+    typeof parsed.totpSecret === 'string' &&
+    Array.isArray(parsed.recoveryCodes)
+  ) {
+    return parsed as unknown as EnvTotpBindingStore;
+  }
+  return null;
+}
+
+function readAuthFromEnvJson(): AdminAuthFileRecord | null {
+  const raw = cleanEnvValue('ADMIN_AUTH_JSON');
+  if (!raw) return null;
+  try {
+    const jsonText = raw.startsWith('{')
+      ? raw
+      : Buffer.from(raw, 'base64').toString('utf-8');
+    const parsed = JSON.parse(jsonText) as Record<string, unknown>;
+    return parseAuthRecord(parsed);
+  } catch {
+    return null;
+  }
+}
+
+function readAuthSource(): {
+  record: AdminAuthFileRecord | null;
+  fromEnv: boolean;
+} {
+  const envRecord = readAuthFromEnvJson();
+  if (envRecord) {
+    return { record: envRecord, fromEnv: true };
+  }
+  return { record: readAuthFile(), fromEnv: false };
+}
+
 function readAuthFile(): AdminAuthFileRecord | null {
   try {
     if (!fs.existsSync(ADMIN_AUTH_FILE)) return null;
     const raw = fs.readFileSync(ADMIN_AUTH_FILE, 'utf-8');
     const parsed = JSON.parse(raw) as Record<string, unknown>;
-    if (
-      parsed.version === 2 &&
-      typeof parsed.username === 'string' &&
-      typeof parsed.passwordSalt === 'string' &&
-      typeof parsed.passwordHash === 'string' &&
-      typeof parsed.totpSecret === 'string' &&
-      Array.isArray(parsed.recoveryCodes)
-    ) {
-      return parsed as unknown as SecureAdminAuthStore;
-    }
-    if (
-      parsed.version === 2 &&
-      typeof parsed.envBoundUsername === 'string' &&
-      typeof parsed.totpSecret === 'string' &&
-      Array.isArray(parsed.recoveryCodes)
-    ) {
-      return parsed as unknown as EnvTotpBindingStore;
-    }
-    return null;
+    return parseAuthRecord(parsed);
   } catch {
     return null;
   }
@@ -319,7 +363,7 @@ export function getAdminAuthStatus(): {
     };
   }
 
-  const record = readAuthFile();
+  const { record } = readAuthSource();
   if (isSecureStore(record)) {
     return {
       configured: true,
@@ -452,8 +496,8 @@ export async function loginAdminStep1(params: {
     };
   }
 
-  // Mod 'claimed' din data/admin-auth.json (unic administrator deja înregistrat)
-  const record = readAuthFile();
+  // Mod 'claimed' din ADMIN_AUTH_JSON sau data/admin-auth.json (unic administrator înregistrat)
+  const { record } = readAuthSource();
   if (!isSecureStore(record)) {
     return {
       ok: false,
@@ -628,20 +672,32 @@ export function verifyAdminTwoFactor(params: {
     };
   }
 
-  // Mod 'claimed' din data/admin-auth.json
-  const record = readAuthFile();
+  // Mod 'claimed' din ADMIN_AUTH_JSON sau data/admin-auth.json
+  const { record, fromEnv } = readAuthSource();
   if (!isSecureStore(record)) {
     pendingMfaChallenges.delete(params.mfaToken);
     return { ok: false, error: 'Configurația de autentificare este indisponibilă.', status: 500 };
   }
 
   if (params.useRecoveryCode) {
-    const res = tryConsumeRecoveryCode(record.recoveryCodes, rawCode);
+    const effectiveCodes = fromEnv
+      ? record.recoveryCodes.map((c) => ({
+          ...c,
+          used: c.used || envUsedRecoveryHashes.has(c.hash),
+        }))
+      : record.recoveryCodes;
+    const res = tryConsumeRecoveryCode(effectiveCodes, rawCode);
     if (!res.valid) {
       return handleFailure('Codul de recuperare este invalid sau a fost deja folosit.');
     }
-    record.updatedAt = new Date().toISOString();
-    writeAuthFileAtomic(record);
+    if (fromEnv) {
+      for (const c of effectiveCodes) {
+        if (c.used) envUsedRecoveryHashes.add(c.hash);
+      }
+    } else {
+      record.updatedAt = new Date().toISOString();
+      writeAuthFileAtomic(record);
+    }
     pendingMfaChallenges.delete(params.mfaToken);
     mfaFailureBuckets.delete(ipKey);
     return {
@@ -652,14 +708,21 @@ export function verifyAdminTwoFactor(params: {
     };
   }
 
-  const verified = verifyTotpCode(record.totpSecret, rawCode, record.lastUsedTotpStep);
+  const lastStep = fromEnv
+    ? Math.max(record.lastUsedTotpStep || 0, envLastUsedTotpSteps.get(record.username) || 0)
+    : record.lastUsedTotpStep;
+  const verified = verifyTotpCode(record.totpSecret, rawCode, lastStep);
   if (!verified.valid) {
     return handleFailure('Codul de verificare este incorect sau a expirat.');
   }
 
-  record.lastUsedTotpStep = verified.matchedStep;
-  record.updatedAt = new Date().toISOString();
-  writeAuthFileAtomic(record);
+  if (fromEnv) {
+    envLastUsedTotpSteps.set(record.username, verified.matchedStep);
+  } else {
+    record.lastUsedTotpStep = verified.matchedStep;
+    record.updatedAt = new Date().toISOString();
+    writeAuthFileAtomic(record);
+  }
   pendingMfaChallenges.delete(params.mfaToken);
   mfaFailureBuckets.delete(ipKey);
 

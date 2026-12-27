@@ -188,6 +188,20 @@ export function AdminAuthCard({ authStatus, onAuthenticated }: AdminAuthCardProp
         </div>
       </div>
 
+      {authStatus?.mode === 'locked' && (
+        <div className="mt-4 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3.5 text-[13px] leading-relaxed text-amber-900">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            Pe acest server nu sunt încă configurate datele administratorului
+            (înregistrarea de noi administratori rămâne dezactivată). Setează în mediul
+            de găzduire (Render → Environment) variabila{' '}
+            <strong>ADMIN_AUTH_JSON</strong> sau variabilele{' '}
+            <strong>ADMIN_USERNAME</strong>, <strong>ADMIN_PASSCODE</strong> și{' '}
+            <strong>ADMIN_TOTP_SECRET</strong>, apoi repornește serviciul.
+          </span>
+        </div>
+      )}
+
       <form onSubmit={handleLoginStep1} className="mt-5 space-y-4">
         <div>
           <label
