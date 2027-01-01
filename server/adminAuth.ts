@@ -8,7 +8,7 @@ import path from 'node:path';
 // + coduri unice de recuperare + protecție anti-replay și anti-brute-force.
 // ============================================================================
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = path.resolve(process.env.LUMINA_DATA_DIR?.trim() || path.join(process.cwd(), 'data'));
 const ADMIN_AUTH_FILE = path.join(DATA_DIR, 'admin-auth.json');
 
 const ADMIN_SESSION_SECRET =

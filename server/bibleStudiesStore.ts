@@ -70,7 +70,7 @@ interface BibleStudiesDb {
   items: BibleStudyItem[];
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = path.resolve(process.env.LUMINA_DATA_DIR?.trim() || path.join(process.cwd(), 'data'));
 const STUDIES_FILE = path.join(DATA_DIR, 'bible-studies.json');
 
 const INITIAL_SEED_ITEMS: BibleStudyItem[] = [

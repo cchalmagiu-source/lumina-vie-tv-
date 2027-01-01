@@ -1,0 +1,35 @@
+name: Build cPanel migration staging package
+on:
+  workflow_dispatch:
+  push:
+    branches: [migration/always-on-ready]
+    paths-ignore:
+      - 'android-app/**'
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+      - run: npm ci
+      - run: npm run lint && npm run build
+      - run: |
+          php -l cpanel-php/public/api.php
+          php -l cpanel-php/private/api-lib.php
+          php cpanel-php/scripts/test-stage.php
+          php cpanel-php/scripts/test-stage2.php
+      - run: node cpanel-php/scripts/package-stage.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cpanel-staging-only
+          path: build/cpanel-staging/
+          include-hidden-files: true
+          retention-days: 7

@@ -6,7 +6,7 @@ import { OAuth2Client } from 'google-auth-library';
 import nodemailer from 'nodemailer';
 import { loadOffensiveTermsDb, scanAgainstOffensiveDb } from './offensiveTerms.ts';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = path.resolve(process.env.LUMINA_DATA_DIR?.trim() || path.join(process.cwd(), 'data'));
 const ALERTS_FILE = path.join(DATA_DIR, 'moderation-alerts.json');
 
 const SESSION_SECRET =

@@ -1,0 +1,11 @@
+.git
+node_modules
+dist
+.env*
+!.env.example
+android-app
+*.log
+data/admin-auth.json
+data/moderation-alerts.json
+data/prayer-testimonies.json
+data/audio

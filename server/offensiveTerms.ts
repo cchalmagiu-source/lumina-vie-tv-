@@ -9,7 +9,7 @@ export interface OffensiveTermsDatabase {
   codedAndEvasionPatterns: string[];
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = path.resolve(process.env.LUMINA_DATA_DIR?.trim() || path.join(process.cwd(), 'data'));
 const TERMS_FILE = path.join(DATA_DIR, 'offensive-terms.json');
 
 const DEFAULT_OFFENSIVE_TERMS: OffensiveTermsDatabase = {

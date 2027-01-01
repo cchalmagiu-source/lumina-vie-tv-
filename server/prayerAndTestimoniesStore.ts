@@ -44,7 +44,7 @@ interface SubmissionsDb {
   items: PrayerOrTestimonyRecord[];
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = path.resolve(process.env.LUMINA_DATA_DIR?.trim() || path.join(process.cwd(), 'data'));
 const SUBMISSIONS_FILE = path.join(DATA_DIR, 'prayer-testimonies.json');
 
 function ensureDataDir(): void {

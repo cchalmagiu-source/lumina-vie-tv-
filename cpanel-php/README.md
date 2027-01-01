@@ -1,0 +1,21 @@
+# Portare către cPanel – Etapa 1 (staging, NU producție)
+
+Pachetele BusinessWEB oferă PHP, Cron Jobs, Git și fișiere persistente, nu Node.js. Interfața React rămâne în AI Studio. `npm run build` și `node cpanel-php/scripts/package-stage.mjs` construiesc un pachet de test cu `public_html/` separat de `lumina-private/` (acesta din urmă trebuie să fie în afara rădăcinii web). Nu folosiți date reale în build/test.
+
+Implementat în această etapă: rutele de citire știri/listă/detalii, studii biblice, mărturii aprobate (fără date de contact), stare Stripe dezactivată, stare de administrare blocată, rută health, navigare SPA și protecție de indexare. Nu publică nimic, nu trimite mesaje și nu activează checkout. **Nu redirecționați domeniul.**
+
+De finalizat înainte de producție: paritate Stripe completă și webhook semnat; autentificare Google și administrare 2FA (migrarea securizată a parolelor, revocarea sesiunilor, rate-limiting persistent); formulare și moderare; cron + generare și lectură audio (fără a presupune FFmpeg disponibil); YouTube feed; SEO per rută și sitemap dinamic; backup/restore și teste de securitate/producție. Trebuie verificate în cPanel extensiile PHP reale și limitele de execuție. Codul Node actual rămâne neatinse în ramura principală. După paritate, GitHub Actions va compila interfața la fiecare sincronizare AI Studio și va publica printr-un cont cu acces limitat, niciodată transferând secrete sau suprascriind stocarea privată.
+
+## Sincronizare AI Studio
+
+Workflow-ul `package-cpanel-stage.yml` compilează interfața la fiecare push relevant în `migration/always-on-ready`, execută testele PHP și păstrează arhiva de staging. În această etapă nu publică automat pe site-ul live. Pasul de deploy cu un cont limitat va fi activat exclusiv după paritatea backendului, confirmarea accesului și testul subdomeniului.
+
+## Etapa 2 — checkpoint de dezvoltare, nu producție
+
+În acest checkpoint sunt adaptate stocarea cu blocare și înlocuire atomică, formularele private, autentificarea preconfigurată cu parolă + TOTP, limitarea încercărilor și sesiunile revocabile, moderarea mărturiilor, parametrii de donații Stripe și verificarea semnăturii webhook, plus mecanismul de actualizare a știrilor într-un runner GitHub, independent de traficul web. Toate scrierile de test sunt dezactivate implicit. Codul pentru Stripe acceptă exclusiv chei de test, iar programarea știrilor este **manuală** până la testul cPanel; nu se fac cereri la API-uri reale în testele locale.
+
+Testul `php cpanel-php/scripts/test-stage2.php` a trecut 27 de verificări sintetice în PHP 8.4 WebAssembly după restaurarea checkpointului. Mai sunt necesare testele native cPanel, migrarea sigură a administratorilor și codurilor de recuperare, comentariile cu autentificare Google/moderare, fluxul media/audio, SEO dinamic, validarea generării reale a știrilor și backup-ul datelor din producție. Nu publica la domeniul principal și nu dezactiva Render înainte de toate aceste teste. GitHub App autorizat; ramura de migrare este izolată. Nicio cheie sau dată privată nu este inclusă.
+
+## Etapa 3 — administrarea studiilor
+
+CRUD pentru studii biblice protejat cu autentificare 2FA, validare sursă oficială, URL embed normalizat, maximum trei studii recomandate și blocarea publicării fără licență. Cele 34 de verificări sintetice au trecut; testele native și testul cPanel rămân obligatorii.

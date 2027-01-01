@@ -1,0 +1,24 @@
+name: Refresh news on cPanel staging
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lumina-cpanel-staging-news
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - env:
+          LUMINA_NEWS_STAGE_URL: ${{ secrets.LUMINA_NEWS_STAGE_URL }}
+          LUMINA_TEST_NEWS_SECRET: ${{ secrets.LUMINA_TEST_NEWS_SECRET }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: npx tsx cpanel-php/scripts/refresh-news-stage.ts

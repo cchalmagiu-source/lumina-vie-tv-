@@ -75,7 +75,7 @@ interface NewsDatabaseFile {
   articles: StoredNewsArticle[];
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = path.resolve(process.env.LUMINA_DATA_DIR?.trim() || path.join(process.cwd(), 'data'));
 const AUDIO_DIR = path.join(DATA_DIR, 'audio');
 const DB_FILE = path.join(DATA_DIR, 'news-db.json');
 const BG_MUSIC_PATH = path.resolve(process.cwd(), 'public/assets/aistudio/432_Hz_Resonance_bd6525b3.mp3');

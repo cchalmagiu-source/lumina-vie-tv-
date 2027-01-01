@@ -194,6 +194,37 @@ async function startServer() {
   // Parser JSON pentru celelalte rute API
   app.use('/api', express.json({ limit: '32kb' }));
 
+  // Liveness check without paid API calls or private data.
+  app.get('/api/health', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ ok: true });
+  });
+
+  // Dedicated external scheduler credentials; never use an admin session token.
+  app.post('/api/internal/news/refresh', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const secret = process.env.NEWS_REFRESH_SECRET?.trim();
+    if (!secret || secret.length < 32) {
+      res.status(503).json({ error: 'Programarea externă nu este configurată.' });
+      return;
+    }
+    const supplied = req.headers.authorization || '';
+    const digest = (value: string) => crypto.createHash('sha256').update(value).digest();
+    if (!supplied.startsWith('Bearer ') || !crypto.timingSafeEqual(digest(supplied), digest(`Bearer ${secret}`))) {
+      res.status(401).json({ error: 'Acces neautorizat.' });
+      return;
+    }
+    try {
+      const result = await runNewsRefreshBatch('daily_fill');
+      const status = result.status === 'needs_api_key' ? 503 : result.status === 'busy' ? 409 : result.status === 'no_new_items' ? 502 : 200;
+      res.status(status).json(result);
+    } catch (error) {
+      console.error('Scheduled news refresh failed:', error instanceof Error ? error.message : 'unknown');
+      res.status(500).json({ error: 'Actualizarea știrilor a eșuat.' });
+    }
+  });
+
+
   /**
    * 2. Verificare disponibilitate Stripe (fără expunerea cheilor secrete).
    */
@@ -1053,7 +1084,7 @@ async function startServer() {
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Lumina Vie TV server activ pe http://0.0.0.0:${PORT}`);
-    startNewsScheduler();
+    if (process.env.NEWS_SCHEDULER_MODE !== 'external') startNewsScheduler();
   });
 }
 

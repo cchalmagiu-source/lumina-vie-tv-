@@ -1,0 +1,12 @@
+Options -Indexes
+RewriteEngine On
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+# STAGING ONLY: no indexing until the full parity test and cutover are approved.
+<IfModule mod_headers.c>
+ Header always set X-Robots-Tag "noindex, nofollow"
+ Header always set X-Content-Type-Options "nosniff"
+</IfModule>
+RewriteRule ^api(?:/.*)?$ api.php [L,QSA]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [L]

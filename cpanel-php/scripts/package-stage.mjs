@@ -1,0 +1,13 @@
+import {cpSync, mkdirSync, rmSync, existsSync} from 'node:fs';
+import path from 'node:path';
+const root=process.cwd();
+const target=path.resolve(root,'build/cpanel-staging');
+if (!existsSync('dist/index.html')) throw new Error('npm run build must finish first');
+rmSync(target,{recursive:true,force:true}); mkdirSync(target,{recursive:true});
+cpSync('dist',path.join(target,'public_html'),{recursive:true});
+cpSync('cpanel-php/public',path.join(target,'public_html'),{recursive:true});
+const privateDir=path.join(target,'lumina-private');mkdirSync(path.join(privateDir,'data'),{recursive:true});
+cpSync('cpanel-php/private',privateDir,{recursive:true});
+// Only sanitized repository seeds, never production databases or secrets.
+for (const name of ['news-db.json','bible-studies.json']) cpSync(path.join('data',name),path.join(privateDir,'data',name));
+console.log('STAGING package only. Not a complete backend. Do not deploy to production.');
