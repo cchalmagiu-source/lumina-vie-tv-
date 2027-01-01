@@ -1,6 +1,11 @@
 name: Refresh news on cPanel staging
 on:
   workflow_dispatch:
+    inputs:
+      test_audio:
+        description: Test audio for up to two newly generated articles
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -20,5 +25,6 @@ jobs:
       - env:
           LUMINA_NEWS_STAGE_URL: ${{ secrets.LUMINA_NEWS_STAGE_URL }}
           LUMINA_TEST_NEWS_SECRET: ${{ secrets.LUMINA_TEST_NEWS_SECRET }}
+          LUMINA_TEST_AUDIO: ${{ inputs.test_audio && '1' || '0' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: npx tsx cpanel-php/scripts/refresh-news-stage.ts

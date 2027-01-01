@@ -729,7 +729,7 @@ export async function runNewsRefreshBatch(mode: 'daily_fill' | 'bi_hourly' = 'bi
     db.nextRefreshAt = new Date(Date.now() + TWO_HOURS_MS).toISOString();
     saveDb(db);
 
-    if (freshShuffled.length > 0) {
+    if (freshShuffled.length > 0 && process.env.NEWS_SKIP_AUDIO_PREWARM !== '1') {
       setTimeout(() => {
         void prewarmMissingNewsAudio();
       }, 1500);

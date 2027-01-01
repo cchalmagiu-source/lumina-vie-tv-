@@ -27,3 +27,10 @@ function lv_media_response(string $method,string $path,string $root):bool{
  if(preg_match('~^/api/shows/de-vorba-cu-iisus/thumbnail/([A-Za-z0-9_-]{11})$~D',$path,$m)){foreach(['maxresdefault','hqdefault']as $kind)try{[$jpg,$type]=lv_fetch_fixed('https://i.ytimg.com/vi/'.$m[1].'/'.$kind.'.jpg',2097152,6);if(!str_starts_with((string)$type,'image/jpeg')||!str_starts_with($jpg,"\xff\xd8"))continue;header('Content-Type: image/jpeg');header('Content-Length: '.strlen($jpg));header('Cache-Control: public, max-age=86400');if($method==='GET')echo $jpg;return true;}catch(Throwable){}http_response_code(404);return true;}
  return false;
 }
+function lv_audio_upload(string $root,string $slug,string $ext,string $body):array{
+ if(!lv_news_job_auth()||getenv('LUMINA_TEST_AUDIO')!=='1')return lv_result(403,['error'=>'Acces neautorizat.']);
+ if(!preg_match('/^[a-z0-9-]{3,100}$/D',$slug)||!in_array($ext,['mp3','wav'],true)||strlen($body)<44||strlen($body)>32*1024*1024)return lv_result(400,['error'=>'Fișier audio invalid.']);
+ $valid=$ext==='wav'?substr($body,0,4)==='RIFF'&&substr($body,8,4)==='WAVE':(substr($body,0,3)==='ID3'||ord($body[0])===255&&(ord($body[1])&224)===224);if(!$valid)return lv_result(400,['error'=>'Format audio invalid.']);
+ $found=false;foreach(lv_news($root)['articles']as $a)if(($a['slug']??null)===$slug){$found=true;break;}if(!$found)return lv_result(404,['error'=>'Articol inexistent.']);
+ $dir=$root.'/data/audio';if(!is_dir($dir)&&!mkdir($dir,0700)&&!is_dir($dir))throw new RuntimeException('Cannot initialize audio cache');if(is_link($dir)||realpath($dir)!==$dir)throw new RuntimeException('Invalid audio directory');$target=$dir.'/'.$slug.'.'.$ext;if(is_link($target))throw new RuntimeException('Invalid audio target');$tmp=tempnam($dir,'.audio-');if(!$tmp)throw new RuntimeException('Cannot create audio file');try{chmod($tmp,0600);if(file_put_contents($tmp,$body)!==strlen($body)||!rename($tmp,$target))throw new RuntimeException('Cannot save audio');}finally{if(is_file($tmp))unlink($tmp);}return lv_result(201,['stored'=>true,'slug'=>$slug,'bytes'=>strlen($body),'format'=>$ext]);
+}

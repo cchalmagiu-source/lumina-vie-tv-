@@ -27,3 +27,7 @@ Metadatele rutelor sunt unificate cu backendul Node; pachetul PHP generează sit
 ## Etapa 5 — comentarii Google și moderare (staging)
 
 Verificarea semnăturii tokenului utilizează biblioteca oficială Google Auth PHP, plus verificarea explicită a audienței, emitentului, expirării și e-mailului verificat. Sesiunile sunt stocate în privat, limitate și legate de clientul Google. Comentariile sunt publicate numai după moderarea locală și AI; erorile AI nu publică automat comentarii. Alertele sunt păstrate privat fără a trimite e-mail în staging. Pachetul CI instalează și auditează dependențele Composer; înainte de producție fixați `composer.lock`, validați autentificarea reală și trimiterea alertelor configurate. 51 de teste sintetice trecute (nu includ acces real Google/Gemini/Stripe). 
+
+## Etapa 6 — încărcare audio izolată
+
+Runnerul de staging poate transfera audio numai când testul audio este activat explicit, pentru maximum două articole noi. Endpointul verifică secretul jobului, existența articolului, formatul și dimensiunea, cu scriere atomică în stocarea privată. Nu rulează pe domeniul live și nu face generare audio implicită. 55 de teste sintetice trecute. Mai sunt necesare rularea reală în staging, fixarea dependențelor, migrarea datelor și configurarea cPanel.

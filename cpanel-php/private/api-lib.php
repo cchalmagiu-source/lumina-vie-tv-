@@ -80,6 +80,7 @@ function lv_route(string $method, ?string $path, string $root,array $body=[],str
     }
     $google=lv_google_route($method,$path,$root,$body);if($google!==null)return $google;
     $show=lv_show_route($method,$path,$root);if($show!==null)return $show;
+    if($method==='POST'&&preg_match('~^/api/internal/news/audio/([a-z0-9-]{3,100})\.(mp3|wav)$~D',$path,$m))return lv_audio_upload($root,$m[1],$m[2],$raw);
     $job=lv_news_job_route($method,$path,$root,$body);if($job!==null)return $job;
     $stripe=lv_stripe_route($method,$path,$root,$body,$raw);if($stripe!==null)return $stripe;
     $admin=lv_admin_route($method,$path,$root,$body);if($admin!==null)return $admin;
