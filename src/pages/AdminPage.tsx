@@ -11,11 +11,13 @@ import {
   Home,
   LogOut,
   Plus,
+  Radio,
   ShieldCheck,
   Trash2,
   X,
 } from 'lucide-react';
 import { AdminAuthCard } from '../components/AdminAuthCard';
+import { AdminFacebookLivePanel } from '../components/AdminFacebookLivePanel';
 import { AdminPrayerTestimoniesPanel } from '../components/AdminPrayerTestimoniesPanel';
 import { PageHeader } from '../components/PageHeader';
 import { Link, usePageSeo } from '../lib/router';
@@ -100,7 +102,7 @@ export function AdminPage() {
   const [authStatus, setAuthStatus] = useState<AdminAuthStatusResponse | null>(null);
   const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'studies' | 'prayers'>('studies');
+  const [activeTab, setActiveTab] = useState<'studies' | 'prayers' | 'facebook'>('studies');
   const [data, setData] = useState<AdminBibleStudiesResponse | null>(null);
   const [loadingData, setLoadingData] = useState(false);
   const [submissionsData, setSubmissionsData] =
@@ -343,6 +345,21 @@ export function AdminPage() {
                       </span>
                     )}
                 </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'facebook'}
+                  onClick={() => setActiveTab('facebook')}
+                  className={`inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-md px-4 text-[13.5px] font-semibold transition-colors ${
+                    activeTab === 'facebook'
+                      ? 'bg-[#101D35] text-white'
+                      : 'bg-[#FAFAF8] text-[#5B6270] hover:bg-[#F2F0EA] hover:text-[#101D35]'
+                  }`}
+                >
+                  <Radio className="h-4 w-4" />
+                  <span>Facebook Live</span>
+                </button>
               </div>
 
               <button
@@ -355,7 +372,9 @@ export function AdminPage() {
               </button>
             </div>
 
-            {activeTab === 'prayers' ? (
+            {activeTab === 'facebook' ? (
+              <AdminFacebookLivePanel adminToken={adminToken} />
+            ) : activeTab === 'prayers' ? (
               <AdminPrayerTestimoniesPanel
                 adminToken={adminToken}
                 data={submissionsData}

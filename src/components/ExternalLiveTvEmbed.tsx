@@ -11,6 +11,7 @@ import {
 import { useLiveTvPlayer } from '../context/LiveTvPlayerContext';
 import { EXTERNAL_LIVE_TV, ORGANIZATION } from '../data/siteData';
 import { useRouter } from '../lib/router';
+import { isSafeFacebookEmbedUrl } from '../services/liveStatusApi';
 
 interface FullscreenElementLike extends HTMLDivElement {
   webkitRequestFullscreen?: () => Promise<void> | void;
@@ -41,7 +42,20 @@ export function ExternalLiveTvEmbed({
     wakeLockActive,
     wakeLockNotice,
     toggleKeepScreenAwake,
+    liveStatus,
+    activeSource,
+    setPreferredSource,
   } = useLiveTvPlayer();
+
+  const isFbAvailable =
+    liveStatus.isLive && isSafeFacebookEmbedUrl(liveStatus.embedUrl);
+  const isFbLive = isFbAvailable && activeSource === 'facebook_live';
+  const currentEmbedUrl = isFbLive
+    ? liveStatus.embedUrl!
+    : EXTERNAL_LIVE_TV.embedUrl;
+  const currentSourceUrl = isFbLive
+    ? liveStatus.permalinkUrl || ORGANIZATION.facebookUrl
+    : EXTERNAL_LIVE_TV.sourceUrl;
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -111,34 +125,79 @@ export function ExternalLiveTvEmbed({
         <div className="flex min-w-0 items-center gap-2.5">
           <span
             aria-hidden="true"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#CC6F3E]/20 text-[#CC6F3E]"
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${
+              isFbLive
+                ? 'bg-red-600/25 text-red-400'
+                : 'bg-[#CC6F3E]/20 text-[#CC6F3E]'
+            }`}
           >
-            <Radio className="h-4 w-4" />
+            <Radio className={`h-4 w-4 ${isFbLive ? 'animate-pulse' : ''}`} />
           </span>
           <div className="min-w-0">
             <p className="truncate text-[13px] font-semibold text-white sm:text-[14px]">
-              {EXTERNAL_LIVE_TV.channelName}
-              <span className="ml-2 text-[11.5px] font-normal text-white/60">
-                · {EXTERNAL_LIVE_TV.languageLabel}
-              </span>
+              {isFbLive ? (
+                <>
+                  <span className="mr-2 inline-flex items-center rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold tracking-[0.06em] text-white uppercase">
+                    LIVE
+                  </span>
+                  {liveStatus.title || 'Lumina Vie TV — În direct pe Facebook'}
+                </>
+              ) : (
+                <>
+                  {EXTERNAL_LIVE_TV.channelName}
+                  <span className="ml-2 text-[11.5px] font-normal text-white/60">
+                    · {EXTERNAL_LIVE_TV.languageLabel}
+                  </span>
+                </>
+              )}
             </p>
             <p className="truncate text-[11.5px] text-white/65">
-              Sursă oficială externă:{' '}
-              <a
-                href={EXTERNAL_LIVE_TV.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-medium text-[#C8A96B] underline underline-offset-2 transition-colors hover:text-white"
-              >
-                {EXTERNAL_LIVE_TV.sourceDomain}
-              </a>{' '}
-              ({EXTERNAL_LIVE_TV.broadcasterName})
+              {isFbLive ? (
+                <>
+                  Transmisiune directă oficială:{' '}
+                  <a
+                    href={currentSourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-[#C8A96B] underline underline-offset-2 transition-colors hover:text-white"
+                  >
+                    facebook.com/luminavietv
+                  </a>
+                </>
+              ) : (
+                <>
+                  Sursă oficială externă:{' '}
+                  <a
+                    href={EXTERNAL_LIVE_TV.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-[#C8A96B] underline underline-offset-2 transition-colors hover:text-white"
+                  >
+                    {EXTERNAL_LIVE_TV.sourceDomain}
+                  </a>{' '}
+                  ({EXTERNAL_LIVE_TV.broadcasterName})
+                </>
+              )}
             </p>
           </div>
         </div>
 
-        {/* Controale container: Minimizare, Ecran complet, Menține ecranul activ, Sursă oficială */}
+        {/* Controale container: Comutare sursă (când FB e live), Minimizare, Ecran complet, Ecran activ, Sursă */}
         <div className="flex flex-wrap items-center gap-2">
+          {isFbAvailable && (
+            <button
+              type="button"
+              onClick={() => setPreferredSource(isFbLive ? 'external' : 'auto')}
+              className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-[12px] font-semibold transition-colors ${
+                isFbLive
+                  ? 'border-white/20 bg-white/8 text-white/90 hover:border-[#C8A96B] hover:bg-white/14'
+                  : 'border-red-400/50 bg-red-600/20 text-red-100 hover:bg-red-600/35'
+              }`}
+            >
+              <Radio className={`h-3.5 w-3.5 ${!isFbLive ? 'animate-pulse text-red-300' : 'text-[#C8A96B]'}`} />
+              <span>{isFbLive ? 'Vezi Rapture Ready TV' : 'Înapoi la LIVE Facebook'}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={toggleKeepScreenAwake}
@@ -208,12 +267,12 @@ export function ExternalLiveTvEmbed({
           )}
 
           <a
-            href={EXTERNAL_LIVE_TV.sourceUrl}
+            href={currentSourceUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-md border border-white/20 bg-white/6 px-2.5 text-[12px] font-semibold text-white transition-colors hover:border-[#C8A96B] hover:bg-white/12"
           >
-            <span>Sursa oficială</span>
+            <span>{isFbLive ? 'Deschide pe Facebook' : 'Sursa oficială'}</span>
             <ExternalLink className="h-3.5 w-3.5 text-[#C8A96B]" />
           </a>
         </div>
@@ -238,7 +297,8 @@ export function ExternalLiveTvEmbed({
             </p>
             <p className="mt-2 max-w-md text-[13.5px] leading-relaxed text-white/70">
               Poți naviga liber pe celelalte pagini ale site-ului în timp ce transmisiunea{' '}
-              {EXTERNAL_LIVE_TV.channelName} rămâne vizibilă în colțul din stânga-jos.
+              {isFbLive ? 'LIVE Lumina Vie TV (Facebook)' : EXTERNAL_LIVE_TV.channelName}{' '}
+              rămâne vizibilă în colțul din stânga-jos.
             </p>
             <button
               type="button"
@@ -251,11 +311,16 @@ export function ExternalLiveTvEmbed({
           </div>
         ) : (
           <iframe
-            src={EXTERNAL_LIVE_TV.embedUrl}
-            title={`${EXTERNAL_LIVE_TV.channelName} — Player oficial live (${EXTERNAL_LIVE_TV.sourceDomain})`}
+            key={currentEmbedUrl}
+            src={currentEmbedUrl}
+            title={
+              isFbLive
+                ? 'Lumina Vie TV — Transmisiune LIVE pe Facebook'
+                : `${EXTERNAL_LIVE_TV.channelName} — Player oficial live (${EXTERNAL_LIVE_TV.sourceDomain})`
+            }
             scrolling="no"
             className="h-full w-full overflow-hidden border-0"
-            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share"
             allowFullScreen
             referrerPolicy="strict-origin-when-cross-origin"
           />
@@ -267,37 +332,59 @@ export function ExternalLiveTvEmbed({
         <div className="border-t border-white/12 bg-[#0E192E] px-4 py-4 text-[12.5px] leading-relaxed text-white/75 sm:px-5">
           <div className="flex items-start gap-2.5">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#C8A96B]" />
-            <div className="space-y-1.5">
-              <p>
-                <strong className="font-semibold text-white">Sursă &amp; Drepturi de autor:</strong>{' '}
-                {EXTERNAL_LIVE_TV.legalDisclaimer}{' '}
-                Sursă originală:{' '}
-                <a
-                  href={EXTERNAL_LIVE_TV.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium text-[#C8A96B] underline underline-offset-2 hover:text-white"
-                >
-                  {EXTERNAL_LIVE_TV.sourceUrl}
-                </a>
-                .
-              </p>
-              <p className="text-white/60">
-                Traducere gratuită în română: din playerul video apasă pe{' '}
-                <strong className="text-white/80">CC / ⚙️ → Subtitrări → Traducere automată → Română</strong>.
-              </p>
-              <p className="text-white/60">
-                Dacă deținătorul drepturilor solicită eliminarea acestui cadru încorporat,
-                ne poate contacta la{' '}
-                <a
-                  href={`mailto:${ORGANIZATION.email}?subject=Solicitare%20embed%20Rapture%20Ready%20TV`}
-                  className="font-medium text-[#C8A96B] underline underline-offset-2 hover:text-white"
-                >
-                  {ORGANIZATION.email}
-                </a>{' '}
-                pentru retragere imediată.
-              </p>
-            </div>
+            {isFbLive ? (
+              <div className="space-y-1.5">
+                <p>
+                  <strong className="font-semibold text-white">Transmisiune în direct Lumina Vie TV:</strong>{' '}
+                  Redată automat din pagina oficială de Facebook{' '}
+                  <a
+                    href={currentSourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-[#C8A96B] underline underline-offset-2 hover:text-white"
+                  >
+                    facebook.com/luminavietv
+                  </a>
+                  . La încheierea transmisiei live, playerul revine automat la canalul 24/7{' '}
+                  {EXTERNAL_LIVE_TV.channelName}.
+                </p>
+                <p className="text-white/60">
+                  Dacă browserul blochează redarea automată cu sunet, apasă butonul Play din player sau deschide direct pe Facebook.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <p>
+                  <strong className="font-semibold text-white">Sursă &amp; Drepturi de autor:</strong>{' '}
+                  {EXTERNAL_LIVE_TV.legalDisclaimer}{' '}
+                  Sursă originală:{' '}
+                  <a
+                    href={EXTERNAL_LIVE_TV.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-[#C8A96B] underline underline-offset-2 hover:text-white"
+                  >
+                    {EXTERNAL_LIVE_TV.sourceUrl}
+                  </a>
+                  .
+                </p>
+                <p className="text-white/60">
+                  Traducere gratuită în română: din playerul video apasă pe{' '}
+                  <strong className="text-white/80">CC / ⚙️ → Subtitrări → Traducere automată → Română</strong>.
+                </p>
+                <p className="text-white/60">
+                  Dacă deținătorul drepturilor solicită eliminarea acestui cadru încorporat,
+                  ne poate contacta la{' '}
+                  <a
+                    href={`mailto:${ORGANIZATION.email}?subject=Solicitare%20embed%20Rapture%20Ready%20TV`}
+                    className="font-medium text-[#C8A96B] underline underline-offset-2 hover:text-white"
+                  >
+                    {ORGANIZATION.email}
+                  </a>{' '}
+                  pentru retragere imediată.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       )}

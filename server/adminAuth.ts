@@ -219,14 +219,27 @@ export function verifyTotpCode(
 // Citire/Scriere atomică a configurației de autentificare (numai actualizare)
 // ============================================================================
 
+function readRawEnvKey(name: string): string {
+  if (typeof process.env[name] === 'string') {
+    return process.env[name] as string;
+  }
+  const target = name.toUpperCase();
+  const matched = Object.keys(process.env).find((k) => k.trim().toUpperCase() === target);
+  return matched && typeof process.env[matched] === 'string'
+    ? (process.env[matched] as string)
+    : '';
+}
+
 function cleanEnvValue(name: string): string {
-  const raw = (process.env[name] || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+  const raw = readRawEnvKey(name).replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
   if (!raw) return '';
   const prefix = new RegExp(`^${name}\\s*=\\s*`, 'i');
   let val = raw.replace(prefix, '').trim();
+  // Normalizare ghilimele curbate copiate din editoare/telefoane
   if (
     (val.startsWith('"') && val.endsWith('"')) ||
-    (val.startsWith("'") && val.endsWith("'"))
+    (val.startsWith("'") && val.endsWith("'")) ||
+    (val.startsWith('\u201C') && val.endsWith('\u201D'))
   ) {
     val = val.slice(1, -1).trim();
   }
@@ -274,15 +287,37 @@ function parseAuthRecord(parsed: Record<string, unknown>): AdminAuthFileRecord |
 function readAuthFromEnvJson(): AdminAuthFileRecord | null {
   const raw = cleanEnvValue('ADMIN_AUTH_JSON');
   if (!raw) return null;
-  try {
-    const jsonText = raw.startsWith('{')
-      ? raw
-      : Buffer.from(raw, 'base64').toString('utf-8');
-    const parsed = JSON.parse(jsonText) as Record<string, unknown>;
-    return parseAuthRecord(parsed);
-  } catch {
-    return null;
+
+  const candidates: string[] = [raw];
+  // Toleranță pentru JSON lipit pe o singură linie cu escape-uri sau ghilimele duble
+  if (raw.includes('\\"')) {
+    candidates.push(raw.replace(/\\"/g, '"'));
   }
+  if (raw.includes('\\n')) {
+    candidates.push(raw.replace(/\\r?\\n/g, ' '));
+  }
+  // Toleranță pentru Base64 standard sau URL-safe cu spații/randuri noi
+  const compact = raw.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+  if (!raw.startsWith('{') && /^[A-Za-z0-9+/=]+$/.test(compact)) {
+    try {
+      candidates.push(Buffer.from(compact, 'base64').toString('utf-8').trim());
+    } catch {
+      // Continuă cu următorul candidat
+    }
+  }
+
+  for (const text of candidates) {
+    if (!text.startsWith('{')) continue;
+    try {
+      const normalized = text.replace(/[\u201C\u201D]/g, '"');
+      const parsed = JSON.parse(normalized) as Record<string, unknown>;
+      const record = parseAuthRecord(parsed);
+      if (record) return record;
+    } catch {
+      // Încearcă următoarea variantă de parsare
+    }
+  }
+  return null;
 }
 
 function readAuthSource(): {

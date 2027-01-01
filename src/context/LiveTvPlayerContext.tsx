@@ -14,8 +14,14 @@ import {
   Sun,
   X,
 } from 'lucide-react';
-import { EXTERNAL_LIVE_TV } from '../data/siteData';
+import { EXTERNAL_LIVE_TV, ORGANIZATION } from '../data/siteData';
 import { useRouter } from '../lib/router';
+import {
+  DEFAULT_OFFLINE_LIVE_STATUS,
+  fetchPublicLiveStatus,
+  isSafeFacebookEmbedUrl,
+  PublicLiveStatus,
+} from '../services/liveStatusApi';
 
 interface WakeLockSentinelLike {
   released: boolean;
@@ -24,6 +30,10 @@ interface WakeLockSentinelLike {
 }
 
 export type LivePlayerMode = 'inline' | 'minimized';
+export type LiveSourcePreference = 'auto' | 'facebook' | 'external';
+export type ActiveLiveSource = 'facebook_live' | 'external_tv';
+
+const LIVE_STATUS_POLL_MS = 45 * 1000;
 
 interface LiveTvPlayerContextValue {
   mode: LivePlayerMode;
@@ -36,6 +46,11 @@ interface LiveTvPlayerContextValue {
   wakeLockNotice: string | null;
   toggleKeepScreenAwake: () => void;
   releaseWakeLockNow: () => void;
+  liveStatus: PublicLiveStatus;
+  activeSource: ActiveLiveSource;
+  preferredSource: LiveSourcePreference;
+  setPreferredSource: (pref: LiveSourcePreference) => void;
+  refreshLiveStatus: () => void;
 }
 
 const LiveTvPlayerContext = createContext<LiveTvPlayerContextValue | null>(null);
@@ -49,6 +64,51 @@ export function LiveTvPlayerProvider({ children }: { children: ReactNode }) {
   const [wakeLockActive, setWakeLockActive] = useState(false);
   const [wakeLockNotice, setWakeLockNotice] = useState<string | null>(null);
   const sentinelRef = useRef<WakeLockSentinelLike | null>(null);
+
+  const [liveStatus, setLiveStatus] = useState<PublicLiveStatus>(
+    DEFAULT_OFFLINE_LIVE_STATUS
+  );
+  const [preferredSource, setPreferredSource] = useState<LiveSourcePreference>('auto');
+
+  const refreshLiveStatus = useCallback(() => {
+    fetchPublicLiveStatus()
+      .then((next) => setLiveStatus(next))
+      .catch(() => {
+        // Păstrăm starea anterioară la erori temporare de rețea
+      });
+  }, []);
+
+  // Polling automat către /api/live-status (se oprește cât timp fila e în fundal)
+  useEffect(() => {
+    refreshLiveStatus();
+
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        refreshLiveStatus();
+      }
+    }, LIVE_STATUS_POLL_MS);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        refreshLiveStatus();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [refreshLiveStatus]);
+
+  const isFacebookAvailable =
+    liveStatus.isLive && isSafeFacebookEmbedUrl(liveStatus.embedUrl);
+  const activeSource: ActiveLiveSource =
+    preferredSource === 'external'
+      ? 'external_tv'
+      : isFacebookAvailable
+        ? 'facebook_live'
+        : 'external_tv';
 
   const wakeLockSupported =
     typeof navigator !== 'undefined' && Boolean(navigator.wakeLock?.request);
@@ -189,6 +249,11 @@ export function LiveTvPlayerProvider({ children }: { children: ReactNode }) {
         wakeLockNotice,
         toggleKeepScreenAwake,
         releaseWakeLockNow,
+        liveStatus,
+        activeSource,
+        preferredSource,
+        setPreferredSource,
+        refreshLiveStatus,
       }}
     >
       {children}
@@ -218,25 +283,44 @@ export function FloatingLiveMiniPlayer() {
     wakeLockActive,
     wakeLockNotice,
     toggleKeepScreenAwake,
+    liveStatus,
+    activeSource,
   } = useLiveTvPlayer();
 
   if (mode !== 'minimized') return null;
 
+  const isFbLive =
+    activeSource === 'facebook_live' && isSafeFacebookEmbedUrl(liveStatus.embedUrl);
+  const frameSrc = isFbLive ? liveStatus.embedUrl! : EXTERNAL_LIVE_TV.embedUrl;
+  const sourceLink = isFbLive
+    ? liveStatus.permalinkUrl || ORGANIZATION.facebookUrl
+    : EXTERNAL_LIVE_TV.sourceUrl;
+
   return (
     <aside
-      aria-label="Player live minimizat Rapture Ready TV"
+      aria-label={
+        isFbLive
+          ? 'Player live minimizat Lumina Vie TV pe Facebook'
+          : 'Player live minimizat Rapture Ready TV'
+      }
       className="fixed bottom-[max(6.75rem,calc(env(safe-area-inset-bottom)+6rem))] left-3 z-40 w-[min(320px,calc(100vw-1.5rem))] overflow-hidden rounded-lg border border-white/18 bg-[#101D35] text-white shadow-[0_22px_50px_-14px_rgba(10,19,36,0.72)] sm:bottom-6 sm:left-6 sm:w-[360px]"
     >
       {/* Antet compact cu Revenire, Ecran activ și Închidere */}
       <div className="flex items-center justify-between gap-2 border-b border-white/12 bg-[#0D182C] px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
-          <Radio className="h-3.5 w-3.5 shrink-0 text-[#CC6F3E]" />
+          <Radio
+            className={`h-3.5 w-3.5 shrink-0 ${
+              isFbLive ? 'animate-pulse text-red-400' : 'text-[#CC6F3E]'
+            }`}
+          />
           <div className="min-w-0">
             <p className="truncate text-[12px] font-semibold text-white">
-              {EXTERNAL_LIVE_TV.channelName}
+              {isFbLive ? 'LIVE · Lumina Vie TV' : EXTERNAL_LIVE_TV.channelName}
             </p>
             <p className="truncate text-[10.5px] text-white/60">
-              Sursă: {EXTERNAL_LIVE_TV.sourceDomain}
+              {isFbLive
+                ? liveStatus.title || 'Transmisiune pe Facebook'
+                : `Sursă: ${EXTERNAL_LIVE_TV.sourceDomain}`}
             </p>
           </div>
         </div>
@@ -283,14 +367,19 @@ export function FloatingLiveMiniPlayer() {
         </div>
       </div>
 
-      {/* Player oficial încorporat (?player=1), fără scroll în site-ul extern */}
+      {/* Player oficial încorporat (Facebook Live sau Rapture Ready TV ?player=1) */}
       <div className="relative aspect-video w-full overflow-hidden bg-black">
         <iframe
-          src={EXTERNAL_LIVE_TV.embedUrl}
-          title={`${EXTERNAL_LIVE_TV.channelName} — Player minimizat (${EXTERNAL_LIVE_TV.sourceDomain})`}
+          key={frameSrc}
+          src={frameSrc}
+          title={
+            isFbLive
+              ? 'Lumina Vie TV — Transmisiune LIVE pe Facebook (minimizat)'
+              : `${EXTERNAL_LIVE_TV.channelName} — Player minimizat (${EXTERNAL_LIVE_TV.sourceDomain})`
+          }
           scrolling="no"
           className="h-full w-full overflow-hidden border-0"
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share"
           allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
         />
@@ -300,15 +389,15 @@ export function FloatingLiveMiniPlayer() {
       <div className="border-t border-white/10 bg-[#0D182C] px-3 py-1.5 text-[10.5px] text-white/65">
         <div className="flex items-center justify-between gap-2">
           <span className="truncate">
-            {EXTERNAL_LIVE_TV.broadcasterName}
+            {isFbLive ? 'Facebook Live · Lumina Vie TV' : EXTERNAL_LIVE_TV.broadcasterName}
           </span>
           <a
-            href={EXTERNAL_LIVE_TV.sourceUrl}
+            href={sourceLink}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex shrink-0 items-center gap-1 font-medium text-[#C8A96B] hover:text-white"
           >
-            <span>Sursa oficială</span>
+            <span>{isFbLive ? 'Vezi pe Facebook' : 'Sursa oficială'}</span>
             <ExternalLink className="h-2.5 w-2.5" />
           </a>
         </div>

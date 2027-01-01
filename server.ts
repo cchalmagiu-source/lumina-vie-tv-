@@ -48,6 +48,10 @@ import {
   updateAdminSubmission,
 } from './server/prayerAndTestimoniesStore.ts';
 import { buildDynamicSitemapXml, injectSeoIntoHtml } from './server/seoMetadata.ts';
+import {
+  getAdminFacebookLiveStatus,
+  getPublicLiveStatus,
+} from './server/facebookLive.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -994,6 +998,50 @@ async function startServer() {
       return;
     }
     res.json({ ok: true, data: getAdminSubmissions() });
+  });
+
+  // =========================================================================
+  // Detectare automată Facebook Live (Meta Graph API, server-side only)
+  // =========================================================================
+
+  app.get('/api/live-status', async (_req: Request, res: Response) => {
+    try {
+      const status = await getPublicLiveStatus();
+      res.setHeader('Cache-Control', 'public, max-age=15');
+      res.json(status);
+    } catch {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        isLive: false,
+        source: 'external_tv',
+        configured: false,
+        title: null,
+        permalinkUrl: null,
+        embedUrl: null,
+        startedAt: null,
+        checkedAt: new Date().toISOString(),
+      });
+    }
+  });
+
+  app.get('/api/admin/facebook-live/status', async (req: Request, res: Response) => {
+    if (!isRequestAdminAuthorized(req)) {
+      res.status(401).json({ error: 'Autentificare de administrator necesară.' });
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    const status = await getAdminFacebookLiveStatus(false);
+    res.json(status);
+  });
+
+  app.post('/api/admin/facebook-live/refresh', async (req: Request, res: Response) => {
+    if (!isRequestAdminAuthorized(req)) {
+      res.status(401).json({ error: 'Autentificare de administrator necesară.' });
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    const status = await getAdminFacebookLiveStatus(true);
+    res.json(status);
   });
 
   // Sitemap dinamic (include automat toate paginile + articolele de știri)

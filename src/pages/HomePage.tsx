@@ -3,6 +3,7 @@ import { AndroidAppPromoSection } from '../components/AndroidAppPromoSection';
 import { FeaturedShowSpotlight } from '../components/FeaturedShowSpotlight';
 import { HeroSection } from '../components/HeroSection';
 import { HomeBibleStudiesSection } from '../components/HomeBibleStudiesSection';
+import { HomeDeVorbaCuIisusSection } from '../components/HomeDeVorbaCuIisusSection';
 import { HomeEmbeddedPlayer } from '../components/HomeEmbeddedPlayer';
 import { HomeIntroVideoPopup } from '../components/HomeIntroVideoPopup';
 import { NewsSection } from '../components/NewsSection';
@@ -40,7 +41,10 @@ export function HomePage() {
       {/* 1b. Player video încorporat imediat sub banner */}
       <HomeEmbeddedPlayer />
 
-      {/* 2. Studii Biblice (imediat sub player — maximum 3 materiale + Vezi toate studiile) */}
+      {/* 1c. Categoria Emisiunea „De vorbă cu Iisus” listată imediat sub player */}
+      <HomeDeVorbaCuIisusSection />
+
+      {/* 2. Studii Biblice (maximum 3 materiale + Vezi toate studiile) */}
       <HomeBibleStudiesSection />
 
       {/* Bandă liniștită pentru starea postului TV */}
