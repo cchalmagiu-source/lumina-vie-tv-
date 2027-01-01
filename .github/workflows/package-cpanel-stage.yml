@@ -31,6 +31,7 @@ jobs:
           php cpanel-php/scripts/test-stage.php
           php cpanel-php/scripts/test-stage2.php
       - run: node cpanel-php/scripts/package-stage.mjs
+      - run: node cpanel-php/scripts/smoke-http.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: cpanel-staging-only

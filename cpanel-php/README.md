@@ -31,3 +31,10 @@ Verificarea semnăturii tokenului utilizează biblioteca oficială Google Auth P
 ## Etapa 6 — încărcare audio izolată
 
 Runnerul de staging poate transfera audio numai când testul audio este activat explicit, pentru maximum două articole noi. Endpointul verifică secretul jobului, existența articolului, formatul și dimensiunea, cu scriere atomică în stocarea privată. Nu rulează pe domeniul live și nu face generare audio implicită. 55 de teste sintetice trecute. Mai sunt necesare rularea reală în staging, fixarea dependențelor, migrarea datelor și configurarea cPanel.
+
+## Instalare staging cPanel (fără modificarea domeniului principal)
+
+1. Creați un subdomeniu de test cu DocumentRoot separat, de exemplu `$HOME/lumina-staging/public_html`. Păstrați `lumina-private` ca director frate, **niciodată sub DocumentRoot**. Verificați certificatul HTTPS și PHP 8.3+ cu cURL, OpenSSL, SimpleXML și mbstring. Dacă furnizorul nu permite DocumentRoot separat, nu continuați până nu este confirmată o structură de directoare privată.
+2. Descărcați artefactul `cpanel-staging-only` din ultimul CI verde de pe ramura separată. Copiați cele două directoare exact cum sunt, fără a suprascrie site-ul live. Folosiți date sintetice, nu datele reale ale vizitatorilor. Verificați `GET /api/health`, status 200, `readyForProduction:false`, `/doneaza`, `/stiri`, `/sitemap.xml`, accesul refuzat la `/api/admin/bible-studies` și `/lumina-private/data/news-db.json`. Testele HTTP CI sunt o verificare suplimentară, nu înlocuiesc testarea Apache/cPanel reală.
+3. Configurați în afara rădăcinii web secretele de staging, în special un cont admin test, Stripe test și o cheie Gemini existentă autorizată pentru test; nu introduceți chei în GitHub public sau în chat. Nu activați plăți live ori emailuri reale în staging. Stabiliți accesul minim pentru publicarea ulterioară și verificați backup/restore al datelor.
+4. Nu schimbați DNS pentru domeniul principal înainte ca toate fluxurile și copia de rezervă să treacă testul complet. Nu dezactivați Render. Nu modificați MX, emailul, nameserverele sau APK-urile.
