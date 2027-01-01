@@ -47,7 +47,7 @@ function lv_bible_categories(): array {
 }
 function lv_route(string $method, ?string $path, string $root,array $body=[],string $raw=''): array {
     if (!is_string($path) || strlen($path)>256) return lv_result(400,['error'=>'Cale invalidă.']);
-    if ($path==='/api/health' && $method==='GET') return lv_result(200,['ok'=>true,'mode'=>'staging-test-only','readyForProduction'=>false]);
+    if ($path==='/api/health' && $method==='GET') return lv_result(200,['ok'=>true,'mode'=>lv_production()?'production':'staging-test-only','readyForProduction'=>lv_production()]);
     if ($method==='GET' && $path==='/api/news') {
         $db=lv_news($root); $items=array_slice($db['articles'],0,24);
         $articles=array_map(fn($a)=>lv_article($a,$root),$items);
@@ -86,7 +86,7 @@ function lv_route(string $method, ?string $path, string $root,array $body=[],str
     $admin=lv_admin_route($method,$path,$root,$body);if($admin!==null)return $admin;
     $studies=lv_study_route($method,$path,$root,$body);if($studies!==null)return $studies;
     $submission=lv_admin_submission_route($method,$path,$root,$body);if($submission!==null)return $submission;
-    if($method==='POST'&&$path==='/api/prayer-testimonies'&&getenv('LUMINA_TEST_WRITES')==='1')return lv_submit($root,$body);
+    if($method==='POST'&&$path==='/api/prayer-testimonies'&&lv_feature('WRITES'))return lv_submit($root,$body);
     if ($method==='GET' && $path==='/api/stripe/config') return lv_result(200,['enabled'=>false]);
     if ($method==='GET' && $path==='/api/admin/status') return lv_result(200,['configured'=>false,'mode'=>'locked','totpConfigured'=>false,'registrationClosed'=>true,'authenticated'=>false]);
     if (str_starts_with($path,'/api/admin/setup')) return lv_result(403,['error'=>'Înregistrarea administratorilor nu este disponibilă.']);

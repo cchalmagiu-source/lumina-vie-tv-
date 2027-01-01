@@ -11,7 +11,8 @@ function lv_seo_meta(string $root,string $request):array{
 }
 function lv_seo_inject(string $html,array $m):string{
  $dict=['<title>'=>'<title>'.lv_html($m['title']).'</title>'];$html=preg_replace_callback('~<title>[\s\S]*?</title>~i',fn()=>$dict['<title>'],$html,1);
- $values=['name'=>['description'=>$m['description'],'robots'=>'noindex, nofollow','googlebot'=>'noindex, nofollow','twitter:title'=>$m['title'],'twitter:description'=>$m['description'],'twitter:image'=>$m['imageUrl']],'property'=>['og:type'=>$m['ogType'],'og:title'=>$m['title'],'og:description'=>$m['description'],'og:url'=>$m['canonicalUrl'],'og:image'=>$m['imageUrl']]];
+ $robots=lv_production()&&!($m['noindex']??true)?'index, follow':'noindex, nofollow';
+ $values=['name'=>['description'=>$m['description'],'robots'=>$robots,'googlebot'=>$robots,'twitter:title'=>$m['title'],'twitter:description'=>$m['description'],'twitter:image'=>$m['imageUrl']],'property'=>['og:type'=>$m['ogType'],'og:title'=>$m['title'],'og:description'=>$m['description'],'og:url'=>$m['canonicalUrl'],'og:image'=>$m['imageUrl']]];
  foreach($values as $attr=>$pairs)foreach($pairs as $k=>$v){$tag='<meta '.$attr.'="'.$k.'" content="'.lv_html($v).'" />';$pattern='~<meta\s+'.$attr.'="'.preg_quote($k,'~').'"\s+content="[^"]*"\s*/?>~i';$html=preg_replace_callback($pattern,fn()=>$tag,$html,1);}
  $html=preg_replace_callback('~<link\s+rel="canonical"\s+href="[^"]*"\s*/?>~i',fn()=>'<link rel="canonical" href="'.lv_html($m['canonicalUrl']).'" />',$html,1);return $html;
 }

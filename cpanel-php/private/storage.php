@@ -1,5 +1,15 @@
 <?php
 declare(strict_types=1);
+// Production is never enabled by a build, a URL, a request header or a test flag.
+function lv_production():bool{return getenv('LUMINA_MODE')==='production'&&getenv('LUMINA_RELEASE_APPROVED')==='1';}
+function lv_feature(string $feature):bool{
+    if(!in_array($feature,['ADMIN','LEGACY_ADMIN','WRITES','CHECKOUT','NEWS','AUDIO','GOOGLE'],true))return false;
+    if(getenv('LUMINA_MODE')==='production')return lv_production()&&getenv('LUMINA_ENABLE_'.$feature)==='1';
+    return getenv('LUMINA_TEST_'.$feature)==='1';
+}
+function lv_site_origin():string{return lv_production()?'https://luminavietv.ro':trim(getenv('LUMINA_TEST_ORIGIN')?:'');}
+function lv_scheduler_secret():string{return lv_production()?(getenv('LUMINA_NEWS_SECRET')?:''):(getenv('LUMINA_TEST_NEWS_SECRET')?:'');}
+
 function lv_mutate(string $root,string $file,array $default,callable $change):mixed {
     if(!in_array($file,['prayer-testimonies.json','bible-studies.json','admin-sessions.json','rate-limits.json','news-db.json','show-cache.json','google-sessions.json','moderation-alerts.json'],true))throw new RuntimeException('Invalid storage identifier');
     $dir=$root.'/data';$path=$dir.'/'.$file;

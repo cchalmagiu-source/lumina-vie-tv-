@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-function lv_news_job_auth():bool{$s=getenv('LUMINA_TEST_NEWS_SECRET')?:'';$h=$_SERVER['HTTP_AUTHORIZATION']??$_SERVER['REDIRECT_HTTP_AUTHORIZATION']??'';return getenv('LUMINA_TEST_NEWS')==='1'&&strlen($s)>=32&&is_string($h)&&hash_equals('Bearer '.$s,$h);}
+function lv_news_job_auth():bool{$s=lv_scheduler_secret();$h=$_SERVER['HTTP_AUTHORIZATION']??$_SERVER['REDIRECT_HTTP_AUTHORIZATION']??'';return lv_feature('NEWS')&&strlen($s)>=32&&is_string($h)&&hash_equals('Bearer '.$s,$h);}
 function lv_news_job_fields(array $a):array{return array_intersect_key($a,array_flip(['id','slug','title','sourceName','sourceUrl','publishedAt','dateLabel','imageUrl','imageAlt','summary','keyPoints','commentaryParagraphs','readingTimeMinutes','wordCount','internalTradition','createdAt','audioReady']));}
 function lv_valid_news_record(array $a):bool{
  foreach(['id','slug','title','sourceName','sourceUrl','publishedAt','dateLabel','imageUrl','imageAlt','summary','createdAt','internalTradition']as $k)if(!is_string($a[$k]??null)||strlen($a[$k])>16000)return false;

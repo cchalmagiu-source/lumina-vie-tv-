@@ -28,7 +28,7 @@ function lv_media_response(string $method,string $path,string $root):bool{
  return false;
 }
 function lv_audio_upload(string $root,string $slug,string $ext,string $body):array{
- if(!lv_news_job_auth()||getenv('LUMINA_TEST_AUDIO')!=='1')return lv_result(403,['error'=>'Acces neautorizat.']);
+ if(!lv_news_job_auth()||!lv_feature('AUDIO'))return lv_result(403,['error'=>'Acces neautorizat.']);
  if(!preg_match('/^[a-z0-9-]{3,100}$/D',$slug)||!in_array($ext,['mp3','wav'],true)||strlen($body)<44||strlen($body)>32*1024*1024)return lv_result(400,['error'=>'Fișier audio invalid.']);
  $valid=$ext==='wav'?substr($body,0,4)==='RIFF'&&substr($body,8,4)==='WAVE':(substr($body,0,3)==='ID3'||ord($body[0])===255&&(ord($body[1])&224)===224);if(!$valid)return lv_result(400,['error'=>'Format audio invalid.']);
  $found=false;foreach(lv_news($root)['articles']as $a)if(($a['slug']??null)===$slug){$found=true;break;}if(!$found)return lv_result(404,['error'=>'Articol inexistent.']);

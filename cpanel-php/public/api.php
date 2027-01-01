@@ -18,7 +18,7 @@ try {
     $raw='';$body=[];
     if(in_array($method,['POST','PUT','PATCH'],true)){
         $audio=is_string($path)&&preg_match('~^/api/internal/news/audio/[a-z0-9-]{3,100}\.(mp3|wav)$~D',$path);
-        if($audio&&(!lv_news_job_auth()||getenv('LUMINA_TEST_AUDIO')!=='1')){http_response_code(403);exit;}
+        if($audio&&(!lv_news_job_auth()||!lv_feature('AUDIO'))){http_response_code(403);exit;}
         $limit=$audio?32*1024*1024:(in_array($path,['/api/stripe/webhook','/api/internal/news/publish'],true)?262144:32768);
         $raw=file_get_contents('php://input',false,null,0,$limit+1);if($raw===false||strlen($raw)>$limit){http_response_code(413);exit;}
         if(!$audio&&$path!=='/api/stripe/webhook'&&$raw!==''){try{$body=json_decode($raw,true,64,JSON_THROW_ON_ERROR);if(!is_array($body))throw new RuntimeException('Invalid JSON');}catch(Throwable){http_response_code(400);exit;}}

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 function lv_google_config(string $root):?string{
- $id=trim(getenv('GOOGLE_CLIENT_ID')?:'');if(getenv('LUMINA_TEST_GOOGLE')!=='1'||!preg_match('/^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/D',$id)||!is_file($root.'/vendor/autoload.php'))return null;return $id;
+ $id=trim(getenv('GOOGLE_CLIENT_ID')?:'');if(!lv_feature('GOOGLE')||!preg_match('/^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/D',$id)||!is_file($root.'/vendor/autoload.php'))return null;return $id;
 }
 function lv_google_claims(array $p,string $aud,int $now):?array{
  if(($p['aud']??null)!==$aud||!in_array($p['iss']??null,['accounts.google.com','https://accounts.google.com'],true)||!is_int($p['exp']??null)||$p['exp']<=$now||!is_int($p['iat']??null)||$p['iat']>$now+60||$p['exp']-$p['iat']>7200||($p['email_verified']??null)!==true||isset($p['azp'])&&$p['azp']!==$aud)return null;

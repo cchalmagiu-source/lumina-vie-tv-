@@ -5,8 +5,8 @@ function lv_legacy_scrypt(string $value,string $salt,string $hash):bool{
  try{$actual=sodium_crypto_pwhash_scryptsalsa208sha256(64,$value,$salt,524288,16777216);return hash_equals(strtolower($hash),bin2hex($actual));}catch(Throwable){return false;}
 }
 function lv_admin_config(string $root):?array{
- if(getenv('LUMINA_TEST_ADMIN')!=='1')return null;
- if(getenv('LUMINA_TEST_LEGACY_ADMIN')==='1'){
+ if(!lv_feature('ADMIN'))return null;
+ if(lv_feature('LEGACY_ADMIN')){
   if(!function_exists('sodium_crypto_pwhash_scryptsalsa208sha256'))return null;$file=$root.'/data/admin-auth.json';if(!is_file($file)||is_link($file)||filesize($file)>65536)return null;
   try{$r=json_decode(file_get_contents($file),true,32,JSON_THROW_ON_ERROR);}catch(Throwable){return null;}
   if(!is_array($r)||($r['version']??null)!==2||!is_string($r['username']??null)||!is_string($r['passwordSalt']??null)||strlen($r['passwordSalt'])!==32||!is_string($r['passwordHash']??null)||!preg_match('/^[a-fA-F0-9]{128}$/D',$r['passwordHash'])||!is_string($r['totpSecret']??null)||!is_array($r['recoveryCodes']??null)||count($r['recoveryCodes'])>20)return null;

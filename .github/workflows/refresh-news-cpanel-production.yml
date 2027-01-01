@@ -1,0 +1,29 @@
+name: Refresh approved Lumina Vie TV production news
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 5 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: lumina-production-news
+  cancel-in-progress: false
+jobs:
+  refresh:
+    # This explicit repository setting is not enabled by branch creation or merge.
+    if: vars.LUMINA_ENABLE_PRODUCTION_NEWS == '1' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: lumina-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - env:
+          LUMINA_NEWS_MODE: production
+          LUMINA_NEWS_SECRET: ${{ secrets.LUMINA_NEWS_SECRET }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: npx tsx cpanel-php/scripts/refresh-news-stage.ts

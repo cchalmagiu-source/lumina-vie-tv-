@@ -75,4 +75,15 @@ try{
  file_put_contents($cf,json_encode(['LUMINA_MODERATION_MODEL'=>'override']));lv_load_private_config($root);ensure(getenv('LUMINA_MODERATION_MODEL')==='synthetic-model','Host environment takes priority');
  chmod($cf,0644);clearstatcache(true,$cf);$failed=false;try{lv_load_private_config($root);}catch(Throwable){$failed=true;}ensure($failed,'World-readable config rejected');chmod($cf,0600);unlink($cf);
  ensure(lv_route('GET','/api/health',$root)['body']['readyForProduction']===false,'Production locked');
+ putenv('LUMINA_MODE=production');putenv('LUMINA_ENABLE_CHECKOUT=1');putenv('STRIPE_SECRET_KEY=sk_live_synthetic');putenv('LUMINA_TEST_CHECKOUT=1');
+ ensure(!lv_production()&&lv_stripe_key()===null&&!lv_feature('WRITES'),'Unapproved production ignores all test flags');
+ putenv('LUMINA_RELEASE_APPROVED=1');ensure(lv_production()&&lv_stripe_key()==='sk_live_synthetic'&&lv_site_origin()==='https://luminavietv.ro','Production selects live Stripe and fixed origin');
+ ensure(lv_stripe_session_id('cs_live_test123')&&!lv_stripe_session_id('cs_test_test123'),'Stripe session mode isolated');
+ ensure(lv_stripe_session_matches(['metadata'=>['cui'=>'55999818','organization'=>'Asociatia Centru Crestin Halmagiu']])&&!lv_stripe_session_matches(['metadata'=>['cui'=>'123']]),'Existing donation ownership verified');
+ putenv('STRIPE_SECRET_KEY=sk_test_synthetic');ensure(lv_stripe_key()===null,'Test key rejected in live mode');
+ $meta=lv_seo_meta($root,'/doneaza');$html=lv_seo_inject('<title>Original</title><meta name="robots" content="noindex, nofollow" />',$meta);ensure(str_contains($html,'index, follow')&&!str_contains($html,'noindex'),'Production SEO indexable for public route');
+ ensure(str_contains(lv_seo_inject('<meta name="robots" content="index, follow" />',lv_seo_meta($root,'/admin')),'noindex, nofollow'),'Production admin remains noindex');
+ $cf=$root.'/config.local.json';file_put_contents($cf,json_encode(['LUMINA_MODE'=>'production','LUMINA_RELEASE_APPROVED'=>'1']));chmod($cf,0600);$failed=false;try{lv_load_private_config($root);}catch(Throwable){$failed=true;}ensure($failed,'Production manifest required');unlink($cf);
+ foreach(['LUMINA_MODE','LUMINA_RELEASE_APPROVED','LUMINA_ENABLE_CHECKOUT','LUMINA_TEST_CHECKOUT','STRIPE_SECRET_KEY']as $k)putenv($k);
+
 }finally{foreach(glob($root.'/data/*')?:[]as $file)unlink($file);rmdir($root.'/data');rmdir($root);}
