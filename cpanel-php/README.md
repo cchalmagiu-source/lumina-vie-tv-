@@ -19,3 +19,7 @@ Testul `php cpanel-php/scripts/test-stage2.php` a trecut 27 de verificări sinte
 ## Etapa 3 — administrarea studiilor
 
 CRUD pentru studii biblice protejat cu autentificare 2FA, validare sursă oficială, URL embed normalizat, maximum trei studii recomandate și blocarea publicării fără licență. Cele 34 de verificări sintetice au trecut; testele native și testul cPanel rămân obligatorii.
+
+## Etapa 4 — SEO și media
+
+Metadatele rutelor sunt unificate cu backendul Node; pachetul PHP generează sitemap din datele actuale, protejează /admin și păstrează staging noindex. Fluxul YouTube folosește un endpoint fix și cache local; redarea audio servește exclusiv fișiere existente pentru articole valide, cu range requests. Generarea și transferul fișierelor audio încă necesită configurare și verificare. Teste sintetice: 44.

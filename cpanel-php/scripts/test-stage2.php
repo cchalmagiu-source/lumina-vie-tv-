@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__).'/private/api-lib.php';
+require dirname(__DIR__).'/private/seo.php';
 function ensure(bool $value,string $label):void{if(!$value)throw new RuntimeException($label);echo "OK ".$label."\n";}
 $root=sys_get_temp_dir().'/lv-test-'.bin2hex(random_bytes(6));mkdir($root.'/data',0700,true);
 try{
@@ -42,5 +43,17 @@ try{
  ensure(lv_route('POST','/api/internal/news/publish',$root,['articles'=>[$n]])['body']['added']===1,'News persisted');
  ensure(lv_route('POST','/api/internal/news/publish',$root,['articles'=>[$n]])['body']['added']===0,'No duplicates');
  $feed=lv_route('GET','/api/news',$root)['body']['articles'];ensure(count($feed)===1&&!array_key_exists('internalTradition',$feed[0])&&$feed[0]['commentsCount']===0,'Public news privacy');
+ file_put_contents($root.'/data/seo-routes.json',json_encode(['/' => ['title'=>'Test Home','description'=>'Desc'], '/admin'=>['title'=>'Admin','description'=>'Private','noindex'=>true], '/doneaza'=>['title'=>'Test Donate','description'=>'Donate']]));
+ ensure(lv_seo_meta($root,'/doneaza')['title']==='Test Donate','Route SEO');
+ ensure(lv_seo_meta($root,'/missing')['known']===false,'Unknown page 404');
+ $meta=lv_seo_meta($root,'/stiri/synthetic-article');ensure($meta['known']===true&&$meta['ogType']==='article','Dynamic article SEO');
+ $xml=lv_sitemap($root);ensure(str_contains($xml,'/stiri/synthetic-article')&&!str_contains($xml,'/admin'),'Dynamic sitemap excludes admin');
+ $html=lv_seo_inject('<title>Original</title><meta name="description" content="Original" /><meta name="robots" content="index, follow" />',array_replace($meta,['title'=>'<Unsafe>']));ensure(str_contains($html,'&lt;Unsafe&gt;')&&str_contains($html,'noindex, nofollow')&&!str_contains($html,'<Unsafe>'),'Staging noindex and safe escaping');
+ ensure(lv_range('bytes=10-19',100)===[10,19,true]&&lv_range('bytes=-10',100)===[90,99,true],'Media range handling');
+ ensure(lv_range('bytes=200-',100)===null&&lv_range('bytes=0-1,4-5',100)===null,'Invalid range rejected');
+ ensure(lv_audio_file($root,'../secret')===null&&lv_audio_file($root,'synthetic-article')===null,'No private file path traversal');
+ $xml='<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/"><entry><yt:videoId>abcdefghijk</yt:videoId><title>Test - Series</title><published>2026-12-27T14:00:00Z</published><media:group><media:description>Test description #tag https://example.invalid/a</media:description></media:group></entry></feed>';
+ if(function_exists('simplexml_load_string')){ $v=lv_parse_show_feed($xml);ensure(count($v)===1&&$v[0]['title']==='Test'&&$v[0]['seriesLabel']==='Series'&&$v[0]['summary']==='Test description','YouTube XML feed parsing'); }
+ ensure(lv_parse_show_feed('<!DOCTYPE feed [<!ENTITY x SYSTEM "file:///etc/passwd">]><feed>&x;</feed>')===[],'External XML entities refused');
  ensure(lv_route('GET','/api/health',$root)['body']['readyForProduction']===false,'Production locked');
 }finally{foreach(glob($root.'/data/*')?:[]as $file)unlink($file);rmdir($root.'/data');rmdir($root);}

@@ -1,4 +1,5 @@
 Options -Indexes
+DirectoryIndex site.php
 RewriteEngine On
 RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 # STAGING ONLY: no indexing until the full parity test and cutover are approved.
@@ -7,6 +8,7 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
  Header always set X-Content-Type-Options "nosniff"
 </IfModule>
 RewriteRule ^api(?:/.*)?$ api.php [L,QSA]
+RewriteRule ^sitemap\.xml$ site.php [L,QSA]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^ index.html [L]
+RewriteRule ^ site.php [L]

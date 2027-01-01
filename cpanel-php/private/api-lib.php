@@ -5,9 +5,10 @@ require_once __DIR__.'/admin.php';
 require_once __DIR__.'/bible-admin.php';
 require_once __DIR__.'/stripe.php';
 require_once __DIR__.'/news-job.php';
+require_once __DIR__.'/media.php';
 function lv_result(int $status, array $body): array { return ['status'=>$status, 'body'=>$body]; }
 function lv_read(string $root, string $file, array $default = []): array {
-    $allowed = ['news-db.json','bible-studies.json','prayer-testimonies.json'];
+    $allowed = ['news-db.json','bible-studies.json','prayer-testimonies.json','show-cache.json'];
     if (!in_array($file, $allowed, true)) throw new RuntimeException('Invalid data identifier');
     $path = $root.'/data/'.$file;
     if (!is_file($path)) return $default;
@@ -76,6 +77,7 @@ function lv_route(string $method, ?string $path, string $root,array $body=[],str
         }
         return lv_result(200,['items'=>$items,'updatedAt'=>$db['updatedAt']??null]);
     }
+    $show=lv_show_route($method,$path,$root);if($show!==null)return $show;
     $job=lv_news_job_route($method,$path,$root,$body);if($job!==null)return $job;
     $stripe=lv_stripe_route($method,$path,$root,$body,$raw);if($stripe!==null)return $stripe;
     $admin=lv_admin_route($method,$path,$root,$body);if($admin!==null)return $admin;
