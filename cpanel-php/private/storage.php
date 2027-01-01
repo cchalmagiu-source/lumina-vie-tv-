@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 function lv_mutate(string $root,string $file,array $default,callable $change):mixed {
-    if(!in_array($file,['prayer-testimonies.json','bible-studies.json','admin-sessions.json','rate-limits.json','news-db.json','show-cache.json'],true))throw new RuntimeException('Invalid storage identifier');
+    if(!in_array($file,['prayer-testimonies.json','bible-studies.json','admin-sessions.json','rate-limits.json','news-db.json','show-cache.json','google-sessions.json','moderation-alerts.json'],true))throw new RuntimeException('Invalid storage identifier');
     $dir=$root.'/data';$path=$dir.'/'.$file;
     if(!is_dir($dir)||!is_writable($dir)||is_link($path)||is_link($path.'.lock'))throw new RuntimeException('Storage unavailable');
     $lock=fopen($path.'.lock','c');if(!$lock)throw new RuntimeException('Cannot open lock');chmod($path.'.lock',0600);$temp=null;

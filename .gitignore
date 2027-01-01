@@ -20,3 +20,6 @@ data/audio/
 
 
 
+
+cpanel-php/vendor/
+cpanel-php/private/config.local.php

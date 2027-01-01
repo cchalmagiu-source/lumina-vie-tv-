@@ -55,5 +55,14 @@ try{
  $xml='<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/"><entry><yt:videoId>abcdefghijk</yt:videoId><title>Test - Series</title><published>2026-12-27T14:00:00Z</published><media:group><media:description>Test description #tag https://example.invalid/a</media:description></media:group></entry></feed>';
  if(function_exists('simplexml_load_string')){ $v=lv_parse_show_feed($xml);ensure(count($v)===1&&$v[0]['title']==='Test'&&$v[0]['seriesLabel']==='Series'&&$v[0]['summary']==='Test description','YouTube XML feed parsing'); }
  ensure(lv_parse_show_feed('<!DOCTYPE feed [<!ENTITY x SYSTEM "file:///etc/passwd">]><feed>&x;</feed>')===[],'External XML entities refused');
+ $aud='synthetic.apps.googleusercontent.com';$claims=['aud'=>$aud,'iss'=>'https://accounts.google.com','iat'=>time()-1,'exp'=>time()+3600,'email_verified'=>true,'sub'=>'synthetic-id','email'=>'dummy@example.invalid','name'=>'Test user'];
+ ensure(lv_google_claims($claims,$aud,time())!==null,'Google claims verified after signature check');
+ ensure(lv_google_claims(array_replace($claims,['aud'=>'wrong']),$aud,time())===null&&lv_google_claims(array_replace($claims,['email_verified'=>false]),$aud,time())===null,'Google claim restrictions');
+ ensure(lv_google_claims(array_replace($claims,['exp'=>time()-1]),$aud,time())===null,'Expired identity rejected');
+ $guser=lv_google_claims($claims,$aud,time());$gt=lv_google_session($root,$guser,$aud);$_SERVER['HTTP_AUTHORIZATION']='Bearer '.$gt;
+ ensure(lv_google_user($root,$aud)['sub']==='synthetic-id'&&lv_google_user($root,'wrong')===null,'Google session audience binding');
+ ensure(lv_moderation_local('acest mesaj conține t3rm3n',['vulgarAndAbusive'=>['termen']]),'Masked prohibited term rejected');
+ ensure(!lv_moderation_local('O întrebare respectuoasă',['vulgarAndAbusive'=>['termen']]),'Respectful comment not blocked locally');
+ ensure(lv_route('POST','/api/auth/google',$root,['credential'=>'fake'])['status']===503,'No Google login in unconfigured test');
  ensure(lv_route('GET','/api/health',$root)['body']['readyForProduction']===false,'Production locked');
 }finally{foreach(glob($root.'/data/*')?:[]as $file)unlink($file);rmdir($root.'/data');rmdir($root);}

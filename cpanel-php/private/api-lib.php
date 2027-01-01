@@ -6,9 +6,10 @@ require_once __DIR__.'/bible-admin.php';
 require_once __DIR__.'/stripe.php';
 require_once __DIR__.'/news-job.php';
 require_once __DIR__.'/media.php';
+require_once __DIR__.'/google-comments.php';
 function lv_result(int $status, array $body): array { return ['status'=>$status, 'body'=>$body]; }
 function lv_read(string $root, string $file, array $default = []): array {
-    $allowed = ['news-db.json','bible-studies.json','prayer-testimonies.json','show-cache.json'];
+    $allowed = ['news-db.json','bible-studies.json','prayer-testimonies.json','show-cache.json','google-sessions.json','offensive-terms.json'];
     if (!in_array($file, $allowed, true)) throw new RuntimeException('Invalid data identifier');
     $path = $root.'/data/'.$file;
     if (!is_file($path)) return $default;
@@ -50,14 +51,14 @@ function lv_route(string $method, ?string $path, string $root,array $body=[],str
     if ($method==='GET' && $path==='/api/news') {
         $db=lv_news($root); $items=array_slice($db['articles'],0,24);
         $articles=array_map(fn($a)=>lv_article($a,$root),$items);
-        return lv_result(200,['articles'=>$articles,'status'=>$articles?'ready':'needs_api_key','lastRefreshAt'=>$db['lastRefreshAt']??null,'nextRefreshAt'=>$db['nextRefreshAt']??null,'isRefreshing'=>false,'googleAuthEnabled'=>false,'googleClientId'=>'']);
+        return lv_result(200,['articles'=>$articles,'status'=>$articles?'ready':'needs_api_key','lastRefreshAt'=>$db['lastRefreshAt']??null,'nextRefreshAt'=>$db['nextRefreshAt']??null,'isRefreshing'=>false,'googleAuthEnabled'=>lv_google_config($root)!==null,'googleClientId'=>lv_google_config($root)??'']);
     }
     if ($method==='GET' && preg_match('~^/api/news/([a-z0-9-]{3,100})$~D',$path,$m)) {
         foreach(lv_news($root)['articles'] as $article) if (($article['slug']??'')===$m[1]) {
             $detail=lv_article($article,$root);
             $allowed=['id','authorName','authorPicture','text','createdAt','createdAtRo'];
             $detail['comments']=array_map(fn($c)=>array_intersect_key($c,array_flip($allowed)),array_slice($article['comments']??[],0,100));
-            return lv_result(200,['article'=>$detail,'googleAuthEnabled'=>false,'googleClientId'=>'']);
+            return lv_result(200,['article'=>$detail,'googleAuthEnabled'=>lv_google_config($root)!==null,'googleClientId'=>lv_google_config($root)??'']);
         }
         return lv_result(404,['error'=>'Articolul nu a fost găsit.']);
     }
@@ -77,6 +78,7 @@ function lv_route(string $method, ?string $path, string $root,array $body=[],str
         }
         return lv_result(200,['items'=>$items,'updatedAt'=>$db['updatedAt']??null]);
     }
+    $google=lv_google_route($method,$path,$root,$body);if($google!==null)return $google;
     $show=lv_show_route($method,$path,$root);if($show!==null)return $show;
     $job=lv_news_job_route($method,$path,$root,$body);if($job!==null)return $job;
     $stripe=lv_stripe_route($method,$path,$root,$body,$raw);if($stripe!==null)return $stripe;

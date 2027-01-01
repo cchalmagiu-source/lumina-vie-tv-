@@ -11,7 +11,8 @@ cpSync('cpanel-php/public',path.join(target,'public_html'),{recursive:true});
 const privateDir=path.join(target,'lumina-private');mkdirSync(path.join(privateDir,'data'),{recursive:true});
 cpSync('cpanel-php/private',privateDir,{recursive:true});
 // Only sanitized repository seeds, never production databases or secrets.
-for (const name of ['news-db.json','bible-studies.json']) cpSync(path.join('data',name),path.join(privateDir,'data',name));
+for (const name of ['news-db.json','bible-studies.json','offensive-terms.json']) cpSync(path.join('data',name),path.join(privateDir,'data',name));
+if (existsSync('cpanel-php/vendor/autoload.php')) cpSync('cpanel-php/vendor',path.join(privateDir,'vendor'),{recursive:true});
 writeFileSync(path.join(privateDir,'data','seo-routes.json'), JSON.stringify(STATIC_ROUTE_SEO));
 writeFileSync(path.join(target,'public_html','robots.txt'), 'User-agent: *\nDisallow: /\n');
 console.log('STAGING package only. Not a complete backend. Do not deploy to production.');

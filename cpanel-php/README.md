@@ -23,3 +23,7 @@ CRUD pentru studii biblice protejat cu autentificare 2FA, validare sursă oficia
 ## Etapa 4 — SEO și media
 
 Metadatele rutelor sunt unificate cu backendul Node; pachetul PHP generează sitemap din datele actuale, protejează /admin și păstrează staging noindex. Fluxul YouTube folosește un endpoint fix și cache local; redarea audio servește exclusiv fișiere existente pentru articole valide, cu range requests. Generarea și transferul fișierelor audio încă necesită configurare și verificare. Teste sintetice: 44.
+
+## Etapa 5 — comentarii Google și moderare (staging)
+
+Verificarea semnăturii tokenului utilizează biblioteca oficială Google Auth PHP, plus verificarea explicită a audienței, emitentului, expirării și e-mailului verificat. Sesiunile sunt stocate în privat, limitate și legate de clientul Google. Comentariile sunt publicate numai după moderarea locală și AI; erorile AI nu publică automat comentarii. Alertele sunt păstrate privat fără a trimite e-mail în staging. Pachetul CI instalează și auditează dependențele Composer; înainte de producție fixați `composer.lock`, validați autentificarea reală și trimiterea alertelor configurate. 51 de teste sintetice trecute (nu includ acces real Google/Gemini/Stripe). 
