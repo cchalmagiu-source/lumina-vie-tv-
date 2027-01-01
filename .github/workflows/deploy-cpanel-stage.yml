@@ -1,0 +1,39 @@
+name: Publish isolated cPanel staging
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lumina-cpanel-staging-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/migration/always-on-ready'
+    runs-on: ubuntu-latest
+    environment: lumina-staging
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          extensions: curl, openssl, simplexml, mbstring, sodium
+      - run: composer --working-dir=cpanel-php install --no-dev --no-interaction --no-scripts --prefer-dist
+      - run: composer --working-dir=cpanel-php audit --no-dev
+      - run: npm ci && npm run lint && npm run build
+      - run: |
+          php cpanel-php/scripts/test-stage.php
+          php cpanel-php/scripts/test-stage2.php
+          php cpanel-php/scripts/test-legacy.php
+          node cpanel-php/scripts/package-stage.mjs
+          node cpanel-php/scripts/smoke-http.mjs
+      - run: python3 cpanel-php/scripts/deploy-stage-ftps.py build/cpanel-staging --execute-staging
+        env:
+          LUMINA_STAGE_FTPS_USER: ${{ secrets.LUMINA_STAGE_FTPS_USER }}
+          LUMINA_STAGE_FTPS_PASSWORD: ${{ secrets.LUMINA_STAGE_FTPS_PASSWORD }}
+          LUMINA_STAGE_FTPS_MARKER: ${{ secrets.LUMINA_STAGE_FTPS_MARKER }}

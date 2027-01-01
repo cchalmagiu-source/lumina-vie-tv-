@@ -9,7 +9,7 @@ rmSync(target,{recursive:true,force:true}); mkdirSync(target,{recursive:true});
 cpSync('dist',path.join(target,'public_html'),{recursive:true});
 cpSync('cpanel-php/public',path.join(target,'public_html'),{recursive:true});
 const privateDir=path.join(target,'lumina-private');mkdirSync(path.join(privateDir,'data'),{recursive:true});
-cpSync('cpanel-php/private',privateDir,{recursive:true});
+for (const name of ['api-lib.php','storage.php','admin.php','bible-admin.php','stripe.php','news-job.php','media.php','seo.php','google-comments.php','config.php']) cpSync(path.join('cpanel-php/private',name),path.join(privateDir,name));
 // Only sanitized repository seeds, never production databases or secrets.
 for (const name of ['news-db.json','bible-studies.json','offensive-terms.json']) cpSync(path.join('data',name),path.join(privateDir,'data',name));
 if (existsSync('cpanel-php/vendor/autoload.php')) cpSync('cpanel-php/vendor',path.join(privateDir,'vendor'),{recursive:true});

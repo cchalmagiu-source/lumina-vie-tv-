@@ -23,3 +23,6 @@ data/audio/
 
 cpanel-php/vendor/
 cpanel-php/private/config.local.php
+
+cpanel-php/private/config.local.json
+cpanel-php/config.local.json

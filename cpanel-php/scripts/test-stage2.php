@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require dirname(__DIR__).'/private/api-lib.php';
 require dirname(__DIR__).'/private/seo.php';
+require dirname(__DIR__).'/private/config.php';
 function ensure(bool $value,string $label):void{if(!$value)throw new RuntimeException($label);echo "OK ".$label."\n";}
 $root=sys_get_temp_dir().'/lv-test-'.bin2hex(random_bytes(6));mkdir($root.'/data',0700,true);
 try{
@@ -70,5 +71,8 @@ try{
  ensure(lv_moderation_local('acest mesaj conține t3rm3n',['vulgarAndAbusive'=>['termen']]),'Masked prohibited term rejected');
  ensure(!lv_moderation_local('O întrebare respectuoasă',['vulgarAndAbusive'=>['termen']]),'Respectful comment not blocked locally');
  ensure(lv_route('POST','/api/auth/google',$root,['credential'=>'fake'])['status']===503,'No Google login in unconfigured test');
+ $cf=$root.'/config.local.json';file_put_contents($cf,json_encode(['LUMINA_MODERATION_MODEL'=>'synthetic-model']));chmod($cf,0600);putenv('LUMINA_MODERATION_MODEL');lv_load_private_config($root);ensure(getenv('LUMINA_MODERATION_MODEL')==='synthetic-model','Private config accepted');
+ file_put_contents($cf,json_encode(['LUMINA_MODERATION_MODEL'=>'override']));lv_load_private_config($root);ensure(getenv('LUMINA_MODERATION_MODEL')==='synthetic-model','Host environment takes priority');
+ chmod($cf,0644);clearstatcache(true,$cf);$failed=false;try{lv_load_private_config($root);}catch(Throwable){$failed=true;}ensure($failed,'World-readable config rejected');chmod($cf,0600);unlink($cf);
  ensure(lv_route('GET','/api/health',$root)['body']['readyForProduction']===false,'Production locked');
 }finally{foreach(glob($root.'/data/*')?:[]as $file)unlink($file);rmdir($root.'/data');rmdir($root);}

@@ -7,6 +7,8 @@ $doc = realpath(__DIR__);
 if ($root === false || $doc === false || $root === $doc || str_starts_with($root, $doc.DIRECTORY_SEPARATOR)) {
     http_response_code(503); header('Content-Type: application/json'); echo '{"error":"Private storage not configured."}'; exit;
 }
+require $root.'/config.php';
+try{lv_load_private_config($root);}catch(Throwable){http_response_code(503);exit;}
 require $root.'/api-lib.php';
 try {
     $path = parse_url($_SERVER['REQUEST_URI'] ?? '/api/health', PHP_URL_PATH);
