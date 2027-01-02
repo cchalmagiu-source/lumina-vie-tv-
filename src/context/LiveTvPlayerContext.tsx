@@ -14,12 +14,13 @@ import {
   Sun,
   X,
 } from 'lucide-react';
-import { EXTERNAL_LIVE_TV, ORGANIZATION } from '../data/siteData';
+import { EXTERNAL_LIVE_TV } from '../data/siteData';
 import { useRouter } from '../lib/router';
 import {
   DEFAULT_OFFLINE_LIVE_STATUS,
+  DEFAULT_YOUTUBE_LIVE_CHANNEL_URL,
   fetchPublicLiveStatus,
-  isSafeFacebookEmbedUrl,
+  isSafeYouTubeLiveEmbedUrl,
   PublicLiveStatus,
 } from '../services/liveStatusApi';
 
@@ -30,8 +31,8 @@ interface WakeLockSentinelLike {
 }
 
 export type LivePlayerMode = 'inline' | 'minimized';
-export type LiveSourcePreference = 'auto' | 'facebook' | 'external';
-export type ActiveLiveSource = 'facebook_live' | 'external_tv';
+export type LiveSourcePreference = 'auto' | 'youtube' | 'external';
+export type ActiveLiveSource = 'youtube_live' | 'external_tv';
 
 const LIVE_STATUS_POLL_MS = 45 * 1000;
 
@@ -101,13 +102,13 @@ export function LiveTvPlayerProvider({ children }: { children: ReactNode }) {
     };
   }, [refreshLiveStatus]);
 
-  const isFacebookAvailable =
-    liveStatus.isLive && isSafeFacebookEmbedUrl(liveStatus.embedUrl);
+  const isYouTubeAvailable =
+    liveStatus.isLive && isSafeYouTubeLiveEmbedUrl(liveStatus.embedUrl);
   const activeSource: ActiveLiveSource =
     preferredSource === 'external'
       ? 'external_tv'
-      : isFacebookAvailable
-        ? 'facebook_live'
+      : isYouTubeAvailable
+        ? 'youtube_live'
         : 'external_tv';
 
   const wakeLockSupported =
@@ -289,18 +290,18 @@ export function FloatingLiveMiniPlayer() {
 
   if (mode !== 'minimized') return null;
 
-  const isFbLive =
-    activeSource === 'facebook_live' && isSafeFacebookEmbedUrl(liveStatus.embedUrl);
-  const frameSrc = isFbLive ? liveStatus.embedUrl! : EXTERNAL_LIVE_TV.embedUrl;
-  const sourceLink = isFbLive
-    ? liveStatus.permalinkUrl || ORGANIZATION.facebookUrl
+  const isYtLive =
+    activeSource === 'youtube_live' && isSafeYouTubeLiveEmbedUrl(liveStatus.embedUrl);
+  const frameSrc = isYtLive ? liveStatus.embedUrl! : EXTERNAL_LIVE_TV.embedUrl;
+  const sourceLink = isYtLive
+    ? liveStatus.permalinkUrl || liveStatus.channelUrl || DEFAULT_YOUTUBE_LIVE_CHANNEL_URL
     : EXTERNAL_LIVE_TV.sourceUrl;
 
   return (
     <aside
       aria-label={
-        isFbLive
-          ? 'Player live minimizat Lumina Vie TV pe Facebook'
+        isYtLive
+          ? 'Player live minimizat Lumina Vie TV pe YouTube'
           : 'Player live minimizat Rapture Ready TV'
       }
       className="fixed bottom-[max(6.75rem,calc(env(safe-area-inset-bottom)+6rem))] left-3 z-40 w-[min(320px,calc(100vw-1.5rem))] overflow-hidden rounded-lg border border-white/18 bg-[#101D35] text-white shadow-[0_22px_50px_-14px_rgba(10,19,36,0.72)] sm:bottom-6 sm:left-6 sm:w-[360px]"
@@ -310,16 +311,16 @@ export function FloatingLiveMiniPlayer() {
         <div className="flex min-w-0 items-center gap-2">
           <Radio
             className={`h-3.5 w-3.5 shrink-0 ${
-              isFbLive ? 'animate-pulse text-red-400' : 'text-[#CC6F3E]'
+              isYtLive ? 'animate-pulse text-red-400' : 'text-[#CC6F3E]'
             }`}
           />
           <div className="min-w-0">
             <p className="truncate text-[12px] font-semibold text-white">
-              {isFbLive ? 'LIVE · Lumina Vie TV' : EXTERNAL_LIVE_TV.channelName}
+              {isYtLive ? 'LIVE · Lumina Vie TV' : EXTERNAL_LIVE_TV.channelName}
             </p>
             <p className="truncate text-[10.5px] text-white/60">
-              {isFbLive
-                ? liveStatus.title || 'Transmisiune pe Facebook'
+              {isYtLive
+                ? liveStatus.title || `YouTube Live · ${liveStatus.channelHandle}`
                 : `Sursă: ${EXTERNAL_LIVE_TV.sourceDomain}`}
             </p>
           </div>
@@ -367,14 +368,14 @@ export function FloatingLiveMiniPlayer() {
         </div>
       </div>
 
-      {/* Player oficial încorporat (Facebook Live sau Rapture Ready TV ?player=1) */}
+      {/* Player oficial încorporat (YouTube Live sau Rapture Ready TV ?player=1) */}
       <div className="relative aspect-video w-full overflow-hidden bg-black">
         <iframe
           key={frameSrc}
           src={frameSrc}
           title={
-            isFbLive
-              ? 'Lumina Vie TV — Transmisiune LIVE pe Facebook (minimizat)'
+            isYtLive
+              ? 'Lumina Vie TV — Transmisiune LIVE pe YouTube (minimizat)'
               : `${EXTERNAL_LIVE_TV.channelName} — Player minimizat (${EXTERNAL_LIVE_TV.sourceDomain})`
           }
           scrolling="no"
@@ -389,7 +390,9 @@ export function FloatingLiveMiniPlayer() {
       <div className="border-t border-white/10 bg-[#0D182C] px-3 py-1.5 text-[10.5px] text-white/65">
         <div className="flex items-center justify-between gap-2">
           <span className="truncate">
-            {isFbLive ? 'Facebook Live · Lumina Vie TV' : EXTERNAL_LIVE_TV.broadcasterName}
+            {isYtLive
+              ? `YouTube Live · ${liveStatus.channelHandle}`
+              : EXTERNAL_LIVE_TV.broadcasterName}
           </span>
           <a
             href={sourceLink}
@@ -397,7 +400,7 @@ export function FloatingLiveMiniPlayer() {
             rel="noopener noreferrer"
             className="inline-flex shrink-0 items-center gap-1 font-medium text-[#C8A96B] hover:text-white"
           >
-            <span>{isFbLive ? 'Vezi pe Facebook' : 'Sursa oficială'}</span>
+            <span>{isYtLive ? 'Vezi pe YouTube' : 'Sursa oficială'}</span>
             <ExternalLink className="h-2.5 w-2.5" />
           </a>
         </div>

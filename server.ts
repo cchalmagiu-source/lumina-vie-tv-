@@ -49,9 +49,18 @@ import {
 } from './server/prayerAndTestimoniesStore.ts';
 import { buildDynamicSitemapXml, injectSeoIntoHtml } from './server/seoMetadata.ts';
 import {
-  getAdminFacebookLiveStatus,
+  DEFAULT_YOUTUBE_HANDLE,
+  getAdminYouTubeLiveStatus,
   getPublicLiveStatus,
-} from './server/facebookLive.ts';
+} from './server/youtubeLive.ts';
+import {
+  createVideoLibraryItem,
+  deleteVideoLibraryItem,
+  getAdminVideoLibrary,
+  getPublicVideoLibrary,
+  getPublicVideoLibraryItemBySlug,
+  updateVideoLibraryItem,
+} from './server/videoLibraryStore.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1001,7 +1010,7 @@ async function startServer() {
   });
 
   // =========================================================================
-  // Detectare automată Facebook Live (Meta Graph API, server-side only)
+  // Detectare automată YouTube Live (@robertbardan82, gratuit fără API key)
   // =========================================================================
 
   app.get('/api/live-status', async (_req: Request, res: Response) => {
@@ -1014,7 +1023,9 @@ async function startServer() {
       res.json({
         isLive: false,
         source: 'external_tv',
-        configured: false,
+        configured: true,
+        channelHandle: DEFAULT_YOUTUBE_HANDLE,
+        channelUrl: `https://www.youtube.com/${DEFAULT_YOUTUBE_HANDLE}`,
         title: null,
         permalinkUrl: null,
         embedUrl: null,
@@ -1024,24 +1035,108 @@ async function startServer() {
     }
   });
 
-  app.get('/api/admin/facebook-live/status', async (req: Request, res: Response) => {
+  app.get('/api/admin/youtube-live/status', async (req: Request, res: Response) => {
     if (!isRequestAdminAuthorized(req)) {
       res.status(401).json({ error: 'Autentificare de administrator necesară.' });
       return;
     }
     res.setHeader('Cache-Control', 'no-store');
-    const status = await getAdminFacebookLiveStatus(false);
+    const status = await getAdminYouTubeLiveStatus(false);
     res.json(status);
   });
 
-  app.post('/api/admin/facebook-live/refresh', async (req: Request, res: Response) => {
+  app.post('/api/admin/youtube-live/refresh', async (req: Request, res: Response) => {
     if (!isRequestAdminAuthorized(req)) {
       res.status(401).json({ error: 'Autentificare de administrator necesară.' });
       return;
     }
     res.setHeader('Cache-Control', 'no-store');
-    const status = await getAdminFacebookLiveStatus(true);
+    const status = await getAdminYouTubeLiveStatus(true);
     res.json(status);
+  });
+
+  // =========================================================================
+  // Biblioteca Video Creștină & Registrul Drepturilor (HLS/MP4 cloud extern)
+  // =========================================================================
+
+  app.get('/api/video-library', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    res.json(getPublicVideoLibrary());
+  });
+
+  app.get('/api/video-library/:slug', (req: Request, res: Response) => {
+    const slug = typeof req.params.slug === 'string' ? req.params.slug.trim() : '';
+    if (!SAFE_SLUG_PATTERN.test(slug)) {
+      res.status(400).json({ error: 'Identificator invalid.' });
+      return;
+    }
+    const item = getPublicVideoLibraryItemBySlug(slug);
+    if (!item) {
+      res.status(404).json({
+        error: 'Materialul nu există sau nu este disponibil public până la verificarea drepturilor.',
+      });
+      return;
+    }
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    res.json({ item });
+  });
+
+  app.get('/api/admin/video-library', (req: Request, res: Response) => {
+    if (!isRequestAdminAuthorized(req)) {
+      res.status(401).json({ error: 'Autentificare de administrator necesară.' });
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(getAdminVideoLibrary());
+  });
+
+  app.post('/api/admin/video-library', (req: Request, res: Response) => {
+    if (!isRequestAdminAuthorized(req)) {
+      res.status(401).json({ error: 'Autentificare de administrator necesară.' });
+      return;
+    }
+    const result = createVideoLibraryItem(req.body || {});
+    if (!result.ok) {
+      res.status(400).json({ error: result.error });
+      return;
+    }
+    res.status(201).json({ item: result.item, data: getAdminVideoLibrary() });
+  });
+
+  app.patch('/api/admin/video-library/:id', (req: Request, res: Response) => {
+    if (!isRequestAdminAuthorized(req)) {
+      res.status(401).json({ error: 'Autentificare de administrator necesară.' });
+      return;
+    }
+    const id = String(req.params.id || '').trim();
+    if (!id || id.length > 80 || !/^[a-z0-9-]+$/i.test(id)) {
+      res.status(400).json({ error: 'Identificator invalid.' });
+      return;
+    }
+    const result = updateVideoLibraryItem(id, req.body || {});
+    if (!result.ok) {
+      res.status(result.status ?? 400).json({ error: result.error });
+      return;
+    }
+    res.json({ item: result.item, data: getAdminVideoLibrary() });
+  });
+
+  app.delete('/api/admin/video-library/:id', (req: Request, res: Response) => {
+    if (!isRequestAdminAuthorized(req)) {
+      res.status(401).json({ error: 'Autentificare de administrator necesară.' });
+      return;
+    }
+    const id = String(req.params.id || '').trim();
+    if (!id || id.length > 80 || !/^[a-z0-9-]+$/i.test(id)) {
+      res.status(400).json({ error: 'Identificator invalid.' });
+      return;
+    }
+    const result = deleteVideoLibraryItem(id);
+    if (!result.ok) {
+      res.status(result.status).json({ error: result.error });
+      return;
+    }
+    res.json({ ok: true, data: getAdminVideoLibrary() });
   });
 
   // Sitemap dinamic (include automat toate paginile + articolele de știri)

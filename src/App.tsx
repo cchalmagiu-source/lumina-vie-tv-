@@ -25,6 +25,7 @@ import { PrayerTestimoniesPage } from './pages/PrayerTestimoniesPage';
 import { SchedulePage } from './pages/SchedulePage';
 import { ShowDetailPage } from './pages/ShowDetailPage';
 import { ShowsPage } from './pages/ShowsPage';
+import { VideoLibraryDetailPage } from './pages/VideoLibraryDetailPage';
 import { VolunteerPage } from './pages/VolunteerPage';
 
 function NotFoundPage() {
@@ -57,6 +58,10 @@ function AppRoutes() {
   if (path === '/') return <HomePage />;
   if (path === '/tv-live') return <LiveTvPage />;
   if (path === '/emisiuni') return <ShowsPage />;
+  if (path.startsWith('/emisiuni/biblioteca/')) {
+    const slug = path.replace('/emisiuni/biblioteca/', '').split('/')[0];
+    return <VideoLibraryDetailPage slug={slug} />;
+  }
   if (path.startsWith('/emisiuni/')) {
     const slug = path.replace('/emisiuni/', '').split('/')[0];
     return <ShowDetailPage slug={slug} />;

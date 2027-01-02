@@ -1,4 +1,5 @@
 import { getPublicArticleBySlug, getPublicNewsFeed } from './newsEngine.ts';
+import { getPublicVideoLibraryItemBySlug } from './videoLibraryStore.ts';
 
 const SITE_ORIGIN = 'https://luminavietv.ro';
 const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-lumina-vie-tv.jpg`;
@@ -221,6 +222,26 @@ export function resolveRouteSeo(rawPath: string): RouteSeoEntry & { canonicalUrl
           imageUrl:
             article.imageUrl && /^https:\/\//i.test(article.imageUrl)
               ? article.imageUrl
+              : DEFAULT_OG_IMAGE,
+          canonicalUrl,
+        };
+      }
+    }
+  }
+
+  if (pathname.startsWith('/emisiuni/biblioteca/')) {
+    const slug = pathname.replace('/emisiuni/biblioteca/', '').split('/')[0];
+    if (/^[a-z0-9-]+$/i.test(slug)) {
+      const item = getPublicVideoLibraryItemBySlug(slug);
+      if (item) {
+        const cleanSummary = item.descriptionRo.replace(/\s+/g, ' ').trim().slice(0, 160);
+        return {
+          title: `${item.titleRo} – Biblioteca Video | Lumina Vie TV`,
+          description: cleanSummary,
+          ogType: 'website',
+          imageUrl:
+            item.thumbnailUrl && /^https:\/\//i.test(item.thumbnailUrl)
+              ? item.thumbnailUrl
               : DEFAULT_OG_IMAGE,
           canonicalUrl,
         };

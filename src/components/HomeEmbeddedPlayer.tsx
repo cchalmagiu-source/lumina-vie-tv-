@@ -18,19 +18,23 @@ import {
 import { EXTERNAL_LIVE_TV, ORGANIZATION, SHOWS } from '../data/siteData';
 import { useLiveTvPlayer } from '../context/LiveTvPlayerContext';
 import { Link } from '../lib/router';
-import { isSafeFacebookEmbedUrl } from '../services/liveStatusApi';
+import {
+  DEFAULT_YOUTUBE_LIVE_CHANNEL_URL,
+  isSafeYouTubeLiveEmbedUrl,
+} from '../services/liveStatusApi';
 
 type PlayerMode = 'live' | 'episodes';
 
 export function HomeEmbeddedPlayer() {
   const { liveStatus, activeSource } = useLiveTvPlayer();
-  const isFbLive =
-    activeSource === 'facebook_live' &&
+  const isYtLive =
+    activeSource === 'youtube_live' &&
     liveStatus.isLive &&
-    isSafeFacebookEmbedUrl(liveStatus.embedUrl);
-  const liveSourceUrl = isFbLive
-    ? liveStatus.permalinkUrl || ORGANIZATION.facebookUrl
+    isSafeYouTubeLiveEmbedUrl(liveStatus.embedUrl);
+  const liveSourceUrl = isYtLive
+    ? liveStatus.permalinkUrl || liveStatus.channelUrl || DEFAULT_YOUTUBE_LIVE_CHANNEL_URL
     : EXTERNAL_LIVE_TV.sourceUrl;
+  const channelDisplay = `youtube.com/${liveStatus.channelHandle}`;
 
   const [mode, setMode] = useState<PlayerMode>('live');
   const [videos, setVideos] = useState<ShowVideoItem[]>(
@@ -114,9 +118,9 @@ export function HomeEmbeddedPlayer() {
                   : 'border border-white/18 bg-white/6 text-white/80 hover:bg-white/12 hover:text-white'
               }`}
             >
-              <Radio className={`h-4 w-4 ${isFbLive ? 'animate-pulse' : ''}`} />
+              <Radio className={`h-4 w-4 ${isYtLive ? 'animate-pulse' : ''}`} />
               <span>
-                {isFbLive
+                {isYtLive
                   ? 'LIVE · Lumina Vie TV'
                   : `TV Live · ${EXTERNAL_LIVE_TV.channelName}`}
               </span>
@@ -139,14 +143,14 @@ export function HomeEmbeddedPlayer() {
 
           {mode === 'live' && (
             <p className="text-[12px] text-white/65">
-              {isFbLive ? 'Transmisiune în direct · ' : 'Transmisiune externă · Sursă: '}
+              {isYtLive ? 'Transmisiune în direct · ' : 'Transmisiune externă · Sursă: '}
               <a
                 href={liveSourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-semibold text-[#C8A96B] underline underline-offset-2 hover:text-white"
               >
-                {isFbLive ? 'facebook.com/luminavietv' : EXTERNAL_LIVE_TV.sourceDomain}
+                {isYtLive ? channelDisplay : EXTERNAL_LIVE_TV.sourceDomain}
               </a>
             </p>
           )}
@@ -161,26 +165,26 @@ export function HomeEmbeddedPlayer() {
             <div className="flex flex-col justify-between text-white lg:col-span-4">
               <div>
                 <p className="text-[12px] font-semibold tracking-[0.12em] text-[#C8A96B] uppercase">
-                  {isFbLive
-                    ? 'Transmisiune live · Facebook'
+                  {isYtLive
+                    ? 'Transmisiune live · YouTube'
                     : 'Transmisiune externă live · 24/7'}
                 </p>
                 <h2 className="mt-2 font-serif text-[clamp(1.5rem,2.4vw,2rem)] font-medium leading-[1.2] tracking-[-0.015em] text-white">
-                  {isFbLive
+                  {isYtLive
                     ? liveStatus.title || 'Lumina Vie TV — În direct'
                     : EXTERNAL_LIVE_TV.channelName}
                 </h2>
                 <p className="mt-2 text-[13px] font-medium text-white/65">
-                  {isFbLive
-                    ? 'Redat automat din pagina oficială facebook.com/luminavietv'
+                  {isYtLive
+                    ? `Redat automat din canalul oficial ${channelDisplay}`
                     : `Sursă oficială: ${EXTERNAL_LIVE_TV.broadcasterName} (${EXTERNAL_LIVE_TV.sourceDomain})`}
                 </p>
                 <p className="mt-4 text-[14.5px] leading-[1.68] text-white/80">
-                  {isFbLive ? (
+                  {isYtLive ? (
                     <>
                       Urmărești acum transmisiunea în direct{' '}
                       <strong className="font-semibold text-white">Lumina Vie TV</strong>{' '}
-                      preluată automat de pe Facebook. La încheierea live-ului, playerul
+                      preluată automat de pe YouTube. La încheierea live-ului, playerul
                       revine automat la canalul 24/7 {EXTERNAL_LIVE_TV.channelName}.
                     </>
                   ) : (
@@ -203,8 +207,8 @@ export function HomeEmbeddedPlayer() {
                     className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-md bg-[#CC6F3E] px-4 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#B85F31]"
                   >
                     <span>
-                      {isFbLive
-                        ? 'Deschide pe Facebook'
+                      {isYtLive
+                        ? 'Deschide pe YouTube'
                         : `Deschide pe ${EXTERNAL_LIVE_TV.sourceDomain}`}
                     </span>
                     <ExternalLink className="h-4 w-4" />
