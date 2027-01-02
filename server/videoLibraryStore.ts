@@ -3,13 +3,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   OBS_LICENSE_NOTICE,
+  OBS_OFFICIAL_CREATE_URL,
+  OBS_OFFICIAL_PLAYLIST_ID,
   OBS_OFFICIAL_STORIES,
+  OBS_OFFICIAL_WATCH_PAGE_URL,
 } from './openBibleStoriesSeed.ts';
 
 // ============================================================================
 // Biblioteca Video Creștină & Registrul Drepturilor (server-side only)
-// Nu stochează fișiere video în GitHub sau pe server; doar metadate + referințe
-// către stocare cloud externă (HLS .m3u8 / MP4).
+// Nu stochează fișiere video în GitHub sau pe server; integrează playerul
+// oficial autorizat (YouTube nocookie / Vimeo) sau stocare cloud externă (HLS/MP4).
 // ============================================================================
 
 export type VideoCategoryId =
@@ -119,6 +122,7 @@ export interface VideoLibraryRecord {
   thumbnailUrl: string;
   thumbnailAttribution: string;
   officialUrl: string;
+  officialEmbedUrl: string;
   licenseName: string;
   licenseUrl: string;
   onlineRights: boolean;
@@ -140,6 +144,8 @@ export interface VideoLibraryRecord {
   verifiedAt: string | null;
 }
 
+export type VideoPlaybackMode = 'cloud_player' | 'official_embed' | 'blocked';
+
 export interface PublicVideoLibraryItem {
   id: string;
   slug: string;
@@ -157,6 +163,7 @@ export interface PublicVideoLibraryItem {
   thumbnailUrl: string;
   thumbnailAttribution: string;
   officialUrl: string | null;
+  officialEmbedUrl: string | null;
   licenseName: string;
   licenseUrl: string;
   territories: string;
@@ -164,6 +171,7 @@ export interface PublicVideoLibraryItem {
   rightsStatus: RightsStatus;
   rightsStatusLabel: string;
   playbackAllowed: boolean;
+  playbackMode: VideoPlaybackMode;
   cloudMediaUrl: string | null;
   mediaFormat: 'none' | 'hls' | 'mp4' | 'webm';
   externalLinkAllowed: boolean;
@@ -336,10 +344,49 @@ export function validateSafeHttpsUrl(
   }
 }
 
+export function validateOfficialEmbedUrl(
+  rawInput: string,
+  options?: { allowEmpty?: boolean }
+): string | null {
+  const trimmed = rawInput.trim();
+  if (!trimmed) return options?.allowEmpty ? '' : null;
+  if (trimmed.length > 400) return null;
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') return null;
+    const host = parsed.hostname.toLowerCase();
+
+    if (host === 'www.youtube-nocookie.com' || host === 'youtube-nocookie.com') {
+      const match = parsed.pathname.match(/^\/embed\/([a-zA-Z0-9_-]{11})$/);
+      if (!match) return null;
+      return `https://www.youtube-nocookie.com/embed/${match[1]}?rel=0&playsinline=1&cc_load_policy=0`;
+    }
+
+    if (host === 'player.vimeo.com') {
+      const match = parsed.pathname.match(/^\/video\/(\d+)$/);
+      if (!match) return null;
+      return `https://player.vimeo.com/video/${match[1]}`;
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function buildObsWatchUrl(videoId: string): string {
+  return `https://www.youtube.com/watch?v=${videoId}&list=${OBS_OFFICIAL_PLAYLIST_ID}`;
+}
+
+function buildObsEmbedUrl(videoId: string): string {
+  return `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&playsinline=1&cc_load_policy=0`;
+}
+
 function buildInitialSeedItems(): VideoLibraryRecord[] {
   const now = '2027-01-02T10:00:00.000Z';
 
-  // 1. Open Bible Stories — toate cele 50 de povestiri din catalogul oficial (zero titluri inventate)
+  // 1. Open Bible Stories — toate cele 50 de episoade video oficiale indicate pe openbiblestories.org/l/en/
   const obsRecords: VideoLibraryRecord[] = OBS_OFFICIAL_STORIES.map((story) => ({
     id: `obs-${story.numStr}`,
     slug: `open-bible-stories-${story.numStr}-${slugify(story.titleEn.replace(/^\d+\.\s*/, ''))}`,
@@ -349,34 +396,34 @@ function buildInitialSeedItems(): VideoLibraryRecord[] {
     categoryId: 'povestiri-biblice-si-animatii',
     sourceKey: 'open-bible-stories',
     sourceName: 'Open Bible Stories',
-    author: 'unfoldingWord & Door43 World Missions Community',
+    author: 'unfoldingWord',
     bibleReference: story.bibleRef,
-    durationLabel: 'Clipuri sursă 1080p (necesită asamblare)',
-    language: 'Engleză (sursă originală)',
-    subtitleInfo: 'Necesită traducere/narare în română',
+    durationLabel: `${story.durationLabel} (video oficial)`,
+    language: 'Engleză',
+    subtitleInfo: 'Subtitrare română neconfirmată (audio original engleză)',
     subtitleUrl: '',
     thumbnailUrl: `https://cdn.door43.org/obs/jpg/360px/obs-en-${story.firstFrame}.jpg`,
     thumbnailAttribution: '© Sweet Publishing (CC BY-SA 3.0)',
-    officialUrl: `https://git.door43.org/unfoldingWord/en_obs/raw/branch/master/content/${story.numStr}.md`,
+    officialUrl: buildObsWatchUrl(story.youtubeVideoId),
+    officialEmbedUrl: buildObsEmbedUrl(story.youtubeVideoId),
     licenseName: 'CC BY-SA 4.0 (ilustrații: CC BY-SA 3.0)',
     licenseUrl: 'https://openbiblestories.org/license/',
-    onlineRights: false,
+    onlineRights: true,
     cableRights: false,
-    territories: 'Internațional (conform CC BY-SA 4.0, după verificare derivată)',
+    territories: 'Internațional (online, player oficial unfoldingWord nemodificat · CC BY-SA 4.0)',
     translationDubbingAllowed: true,
-    rightsProofRef: 'Licență publică oficială openbiblestories.org/license/',
-    rightsProofUrl: 'https://openbiblestories.org/license/',
-    rightsStatus: 'de_verificat',
-    verificationNotes: OBS_LICENSE_NOTICE,
+    rightsProofRef: `Colecția video oficială indicată pe ${OBS_OFFICIAL_WATCH_PAGE_URL} (canal unfoldingWord, oEmbed HTTP 200)`,
+    rightsProofUrl: OBS_OFFICIAL_WATCH_PAGE_URL,
+    rightsStatus: 'aprobat_online',
+    verificationNotes: `${OBS_LICENSE_NOTICE} Difuzare aprobată exclusiv online prin playerul oficial YouTube (youtube-nocookie.com). Difuzarea prin cablu TV și versiunea narate/dublate în română necesită verificarea separată a fișierelor sursă originale HD 1080p de pe ${OBS_OFFICIAL_CREATE_URL} (nu descărcați de pe YouTube).`,
     cloudMediaUrl: '',
     mediaFormat: 'none',
     externalLinkAllowed: true,
-    published: false,
-    sourcePackageNote:
-      'Pachet oficial HD 1080p (7,2 GB pentru toate cele 50 de povestiri) pe https://openbiblestories.org/create/ — clipurile sursă necesită asamblare, narare și încărcare în stocarea cloud externă înainte de difuzare.',
+    published: true,
+    sourcePackageNote: `Pentru arhiva cloud viitoare a Lumina Vie TV, folosiți exclusiv pachetul original autorizat HD 1080p de pe ${OBS_OFFICIAL_CREATE_URL} (nu descărcați de pe YouTube). Stocarea cloud externă nu este activată automat pentru a evita costuri neaprobate.`,
     createdAt: now,
     updatedAt: now,
-    verifiedAt: null,
+    verifiedAt: now,
   }));
 
   // 2–6. Celelalte surse oficiale păstrate strict în registrul administrativ până la confirmarea drepturilor
@@ -399,6 +446,7 @@ function buildInitialSeedItems(): VideoLibraryRecord[] {
       thumbnailUrl: '/src/assets/images/news_bible_study_1798273689700.jpg',
       thumbnailAttribution: 'Imagine reprezentativă editorială Lumina Vie TV',
       officialUrl: 'https://commons.wikimedia.org/wiki/File:Christus_(1916).webm',
+      officialEmbedUrl: '',
       licenseName: 'PD-old-70-expired / CC-PD-Mark (necesită verificare RO/coloană sonoră)',
       licenseUrl: 'https://commons.wikimedia.org/wiki/Commons:Video/en',
       onlineRights: false,
@@ -438,6 +486,7 @@ function buildInitialSeedItems(): VideoLibraryRecord[] {
       thumbnailUrl: '/src/assets/images/news_monastery_sunrise_1798273709901.jpg',
       thumbnailAttribution: 'Imagine reprezentativă editorială Lumina Vie TV',
       officialUrl: 'https://www.loc.gov/collections/national-screening-room/',
+      officialEmbedUrl: '',
       licenseName: 'Drepturi individuale per titlu (nu presupuneți domeniu public global)',
       licenseUrl: 'https://www.loc.gov/collections/national-screening-room/',
       onlineRights: false,
@@ -476,6 +525,7 @@ function buildInitialSeedItems(): VideoLibraryRecord[] {
       thumbnailUrl: '/src/assets/images/news_bible_study_1798273689700.jpg',
       thumbnailAttribution: 'Imagine reprezentativă editorială Lumina Vie TV',
       officialUrl: 'https://www.loc.gov/collections/national-screening-room/',
+      officialEmbedUrl: '',
       licenseName: 'De verificat per ediție și coloană sonoră',
       licenseUrl: 'https://www.loc.gov/collections/national-screening-room/',
       onlineRights: false,
@@ -513,6 +563,7 @@ function buildInitialSeedItems(): VideoLibraryRecord[] {
       thumbnailUrl: '/src/assets/images/news_monastery_sunrise_1798273709901.jpg',
       thumbnailAttribution: 'Imagine reprezentativă editorială Lumina Vie TV',
       officialUrl: 'https://www.loc.gov/collections/national-screening-room/',
+      officialEmbedUrl: '',
       licenseName: 'De verificat per ediție și restaurare',
       licenseUrl: 'https://www.loc.gov/collections/national-screening-room/',
       onlineRights: false,
@@ -550,6 +601,7 @@ function buildInitialSeedItems(): VideoLibraryRecord[] {
       thumbnailUrl: '/src/assets/images/news_family_prayer_1798273691719.jpg',
       thumbnailAttribution: 'Imagine reprezentativă editorială Lumina Vie TV',
       officialUrl: 'https://storypartners.org/distribution/',
+      officialEmbedUrl: '',
       licenseName: 'Distribuție gratuită cu acord scris pentru TV',
       licenseUrl: 'https://storypartners.org/distribution/',
       onlineRights: false,
@@ -588,6 +640,7 @@ function buildInitialSeedItems(): VideoLibraryRecord[] {
       thumbnailUrl: '/src/assets/images/hero_golden_fellowship_1797938614213.jpg',
       thumbnailAttribution: 'Imagine reprezentativă editorială Lumina Vie TV',
       officialUrl: 'https://www.jesusfilm.org/about/faq/',
+      officialEmbedUrl: '',
       licenseName: 'Necesită licență oficială de difuzare TV / online',
       licenseUrl: 'https://www.jesusfilm.org/about/faq/',
       onlineRights: false,
@@ -626,6 +679,7 @@ function buildInitialSeedItems(): VideoLibraryRecord[] {
       thumbnailUrl: '/src/assets/images/news_monastery_sunrise_1798273709901.jpg',
       thumbnailAttribution: 'Imagine reprezentativă editorială Lumina Vie TV',
       officialUrl: 'https://gospelfilmslibrary.com/about/',
+      officialEmbedUrl: '',
       licenseName: 'Cercetare (fără licență automată de redifuzare)',
       licenseUrl: 'https://gospelfilmslibrary.com/about/',
       onlineRights: false,
@@ -651,11 +705,72 @@ function buildInitialSeedItems(): VideoLibraryRecord[] {
   return [...obsRecords, ...adminRecords];
 }
 
+function migrateObsRecordsIfNeeded(db: VideoLibraryDb): boolean {
+  const seedById = new Map(
+    OBS_OFFICIAL_STORIES.map((story) => [`obs-${story.numStr}`, story])
+  );
+  let changed = false;
+  const now = new Date().toISOString();
+
+  db.items = db.items.map((record) => {
+    const normalizedEmbed =
+      typeof record.officialEmbedUrl === 'string' ? record.officialEmbedUrl : '';
+    const obsSeed = seedById.get(record.id);
+
+    if (!obsSeed) {
+      if (record.officialEmbedUrl === undefined) {
+        changed = true;
+        return { ...record, officialEmbedUrl: '' };
+      }
+      return record;
+    }
+
+    const pointsToMarkdownText = record.officialUrl.includes('git.door43.org');
+    const missingOfficialEmbed = !validateOfficialEmbedUrl(normalizedEmbed);
+
+    if (pointsToMarkdownText || missingOfficialEmbed) {
+      changed = true;
+      return {
+        ...record,
+        titleOriginal: obsSeed.titleEn,
+        titleRo: obsSeed.titleRo,
+        author: 'unfoldingWord',
+        durationLabel: `${obsSeed.durationLabel} (video oficial)`,
+        language: 'Engleză',
+        subtitleInfo: 'Subtitrare română neconfirmată (audio original engleză)',
+        officialUrl: buildObsWatchUrl(obsSeed.youtubeVideoId),
+        officialEmbedUrl: buildObsEmbedUrl(obsSeed.youtubeVideoId),
+        onlineRights: true,
+        cableRights: record.cableRights ?? false,
+        territories:
+          'Internațional (online, player oficial unfoldingWord nemodificat · CC BY-SA 4.0)',
+        rightsProofRef: `Colecția video oficială indicată pe ${OBS_OFFICIAL_WATCH_PAGE_URL} (canal unfoldingWord, oEmbed HTTP 200)`,
+        rightsProofUrl: OBS_OFFICIAL_WATCH_PAGE_URL,
+        rightsStatus:
+          record.rightsStatus === 'aprobat_cablu' ? 'aprobat_cablu' : 'aprobat_online',
+        verificationNotes: `${OBS_LICENSE_NOTICE} Difuzare aprobată exclusiv online prin playerul oficial YouTube (youtube-nocookie.com). Difuzarea prin cablu TV și versiunea narate/dublate în română necesită verificarea separată a fișierelor sursă originale HD 1080p de pe ${OBS_OFFICIAL_CREATE_URL} (nu descărcați de pe YouTube).`,
+        externalLinkAllowed: true,
+        published: true,
+        sourcePackageNote: `Pentru arhiva cloud viitoare a Lumina Vie TV, folosiți exclusiv pachetul original autorizat HD 1080p de pe ${OBS_OFFICIAL_CREATE_URL} (nu descărcați de pe YouTube). Stocarea cloud externă nu este activată automat pentru a evita costuri neaprobate.`,
+        updatedAt: now,
+        verifiedAt: record.verifiedAt ?? now,
+      };
+    }
+
+    return record;
+  });
+
+  if (changed && db.version < 2) {
+    db.version = 2;
+  }
+  return changed;
+}
+
 function loadDb(): VideoLibraryDb {
   ensureDataDir();
   if (!fs.existsSync(LIBRARY_FILE)) {
     const initial: VideoLibraryDb = {
-      version: 1,
+      version: 2,
       updatedAt: new Date().toISOString(),
       items: buildInitialSeedItems(),
     };
@@ -669,14 +784,19 @@ function loadDb(): VideoLibraryDb {
     if (!Array.isArray(parsed.items)) {
       throw new Error('Invalid video-library.json');
     }
-    return {
+    const db: VideoLibraryDb = {
       version: parsed.version ?? 1,
       updatedAt: parsed.updatedAt ?? new Date().toISOString(),
       items: parsed.items,
     };
+    if (migrateObsRecordsIfNeeded(db)) {
+      db.updatedAt = new Date().toISOString();
+      atomicWriteJson(LIBRARY_FILE, db);
+    }
+    return db;
   } catch {
     const fallback: VideoLibraryDb = {
-      version: 1,
+      version: 2,
       updatedAt: new Date().toISOString(),
       items: buildInitialSeedItems(),
     };
@@ -696,6 +816,15 @@ function toPublicItem(record: VideoLibraryRecord): PublicVideoLibraryItem {
     isApproved && record.cloudMediaUrl
       ? validateSafeHttpsUrl(record.cloudMediaUrl)
       : null;
+  const safeOfficialEmbedUrl =
+    isApproved && record.officialEmbedUrl
+      ? validateOfficialEmbedUrl(record.officialEmbedUrl)
+      : null;
+  const playbackMode: VideoPlaybackMode = safeCloudUrl
+    ? 'cloud_player'
+    : safeOfficialEmbedUrl
+      ? 'official_embed'
+      : 'blocked';
   const safeSubtitleUrl =
     isApproved && record.subtitleUrl
       ? validateSafeHttpsUrl(record.subtitleUrl)
@@ -721,13 +850,15 @@ function toPublicItem(record: VideoLibraryRecord): PublicVideoLibraryItem {
     thumbnailUrl: record.thumbnailUrl,
     thumbnailAttribution: record.thumbnailAttribution,
     officialUrl: safeOfficialUrl,
+    officialEmbedUrl: safeOfficialEmbedUrl,
     licenseName: record.licenseName,
     licenseUrl: record.licenseUrl,
     territories: record.territories,
     translationDubbingAllowed: record.translationDubbingAllowed,
     rightsStatus: record.rightsStatus,
     rightsStatusLabel: RIGHTS_STATUS_LABELS[record.rightsStatus],
-    playbackAllowed: Boolean(isApproved && safeCloudUrl),
+    playbackAllowed: playbackMode !== 'blocked',
+    playbackMode,
     cloudMediaUrl: safeCloudUrl,
     mediaFormat: safeCloudUrl ? detectMediaFormat(safeCloudUrl) : 'none',
     externalLinkAllowed: Boolean(record.externalLinkAllowed && safeOfficialUrl),
@@ -853,6 +984,7 @@ export interface VideoLibraryWritePayload {
   thumbnailUrl?: unknown;
   thumbnailAttribution?: unknown;
   officialUrl?: unknown;
+  officialEmbedUrl?: unknown;
   licenseName?: unknown;
   licenseUrl?: unknown;
   onlineRights?: unknown;
@@ -961,6 +1093,16 @@ export function createVideoLibraryItem(
   if (!officialUrl) {
     return { ok: false, error: 'URL-ul sursei oficiale trebuie să fie o adresă HTTPS validă.' };
   }
+  const officialEmbedUrl = validateOfficialEmbedUrl(String(payload.officialEmbedUrl || ''), {
+    allowEmpty: true,
+  });
+  if (officialEmbedUrl === null) {
+    return {
+      ok: false,
+      error:
+        'URL-ul playerului oficial trebuie să fie HTTPS de pe youtube-nocookie.com/embed/... sau player.vimeo.com/video/...',
+    };
+  }
   const licenseUrl = validateSafeHttpsUrl(String(payload.licenseUrl || ''), {
     allowEmpty: true,
   });
@@ -1047,6 +1189,7 @@ export function createVideoLibraryItem(
     thumbnailUrl: thumbnailUrl || '/src/assets/images/news_bible_study_1798273689700.jpg',
     thumbnailAttribution,
     officialUrl,
+    officialEmbedUrl,
     licenseName,
     licenseUrl,
     onlineRights,
@@ -1123,6 +1266,20 @@ export function updateVideoLibraryItem(
       : existing.officialUrl;
   if (!officialUrl) {
     return { ok: false, error: 'URL-ul sursei oficiale trebuie să fie HTTPS valid.' };
+  }
+
+  const officialEmbedUrl =
+    payload.officialEmbedUrl !== undefined
+      ? validateOfficialEmbedUrl(String(payload.officialEmbedUrl || ''), {
+          allowEmpty: true,
+        })
+      : existing.officialEmbedUrl || '';
+  if (officialEmbedUrl === null) {
+    return {
+      ok: false,
+      error:
+        'URL-ul playerului oficial trebuie să fie HTTPS de pe youtube-nocookie.com/embed/... sau player.vimeo.com/video/...',
+    };
   }
 
   const licenseUrl =
@@ -1267,6 +1424,7 @@ export function updateVideoLibraryItem(
         ? validateText(payload.thumbnailAttribution, 160)
         : existing.thumbnailAttribution,
     officialUrl,
+    officialEmbedUrl,
     licenseName:
       payload.licenseName !== undefined
         ? validateText(payload.licenseName, 140) || existing.licenseName

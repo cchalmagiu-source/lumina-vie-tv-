@@ -37,6 +37,7 @@ export function VideoLibrarySection() {
   const [selectedCategory, setSelectedCategory] = useState<VideoCategoryId | 'all'>('all');
   const [availability, setAvailability] = useState<AvailabilityFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [visibleApprovedCount, setVisibleApprovedCount] = useState(PAGE_SIZE);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
@@ -62,6 +63,7 @@ export function VideoLibrarySection() {
   }, []);
 
   useEffect(() => {
+    setVisibleApprovedCount(PAGE_SIZE);
     setVisibleCount(PAGE_SIZE);
   }, [selectedCategory, availability, searchQuery]);
 
@@ -103,6 +105,8 @@ export function VideoLibrarySection() {
     [externalResources, availability, selectedCategory, normalizedQuery, categoryLabelMap]
   );
 
+  const visibleApproved = filteredApproved.slice(0, visibleApprovedCount);
+  const remainingApproved = Math.max(0, filteredApproved.length - visibleApproved.length);
   const visibleExternal = filteredExternal.slice(0, visibleCount);
   const remainingExternal = Math.max(0, filteredExternal.length - visibleExternal.length);
 
@@ -213,23 +217,21 @@ export function VideoLibrarySection() {
               to={`/emisiuni/biblioteca/${item.slug}`}
               className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#101D35] transition-colors hover:text-[#CC6F3E]"
             >
-              <span>{isApproved ? 'Vizionează' : 'Vezi detalii & licență'}</span>
+              <span>{isApproved ? 'Vizionează episodul' : 'Vezi detalii & licență'}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
 
-            {!isApproved &&
-              item.externalLinkAllowed &&
-              isSafeExternalHttpsUrl(item.officialUrl) && (
-                <a
-                  href={item.officialUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[12px] font-medium text-[#8E6F35] underline decoration-[#C8A96B] underline-offset-2 hover:text-[#101D35]"
-                >
-                  <span>Sursă oficială</span>
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              )}
+            {item.externalLinkAllowed && isSafeExternalHttpsUrl(item.officialUrl) && (
+              <a
+                href={item.officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[12px] font-medium text-[#8E6F35] underline decoration-[#C8A96B] underline-offset-2 hover:text-[#101D35]"
+              >
+                <span>{isApproved ? 'YouTube oficial' : 'Sursă video oficială'}</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
           </div>
         </div>
       </article>
@@ -254,21 +256,24 @@ export function VideoLibrarySection() {
               Biblioteca video creștină
             </h2>
             <p className="mt-3 text-[15px] leading-[1.7] text-[#5B6270]">
-              Explorează filme creștine, povestiri biblice, documentare, mărturii și
-              emisiuni spirituale. Redarea în playerul propriu este permisă exclusiv
-              pentru materialele aprobate juridic și găzduite în cloud extern.
+              Explorează seria video oficială Open Bible Stories (50 de episoade redabile
+              prin playerul oficial unfoldingWord, CC BY-SA 4.0) și categoriile tematice
+              Lumina Vie TV. Materialele neverificate rămân blocate până la confirmarea
+              drepturilor de difuzare.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-[#5B6270]">
             <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E6E3DC] bg-white px-3 py-2 font-medium text-[#101D35]">
-              <ShieldCheck className="h-4 w-4 text-[#8E6F35]" />
-              <span>{approvedItems.length} aprobate în player</span>
+              <ShieldCheck className="h-4 w-4 text-emerald-700" />
+              <span>{approvedItems.length} disponibile în player</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E6E3DC] bg-white px-3 py-2 font-medium text-[#5B6270]">
-              <Lock className="h-3.5 w-3.5 text-[#8E6F35]" />
-              <span>{externalResources.length} resurse oficiale în verificare</span>
-            </span>
+            {externalResources.length > 0 && (
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E6E3DC] bg-white px-3 py-2 font-medium text-[#5B6270]">
+                <Lock className="h-3.5 w-3.5 text-[#8E6F35]" />
+                <span>{externalResources.length} surse externe în verificare</span>
+              </span>
+            )}
           </div>
         </div>
 
@@ -369,29 +374,61 @@ export function VideoLibrarySection() {
             {/* 1. Materiale aprobate pentru redare în playerul propriu */}
             {availability !== 'external' && (
               <div>
-                <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-serif text-[22px] font-medium text-[#101D35]">
-                    Disponibile în playerul Lumina Vie TV
-                  </h3>
-                  <span className="text-[13px] font-medium text-[#5B6270]">
+                <div className="mb-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+                  <div>
+                    <h3 className="font-serif text-[22px] font-medium text-[#101D35]">
+                      Disponibile în playerul Lumina Vie TV
+                    </h3>
+                    <p className="mt-1 text-[13.5px] text-[#5B6270]">
+                      Redare directă prin playerul oficial unfoldingWord (CC BY-SA 4.0 ·
+                      ilustrații © Sweet Publishing, CC BY-SA 3.0) în limba engleză.
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-[13px] font-medium text-[#5B6270]">
                     {filteredApproved.length}{' '}
-                    {filteredApproved.length === 1 ? 'titlu' : 'titluri'}
+                    {filteredApproved.length === 1 ? 'episod video' : 'episoade video'}
                   </span>
                 </div>
 
                 {filteredApproved.length > 0 ? (
-                  <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    {filteredApproved.map(renderCard)}
-                  </div>
+                  <>
+                    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                      {visibleApproved.map(renderCard)}
+                    </div>
+                    {remainingApproved > 0 && (
+                      <div className="mt-8 text-center">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setVisibleApprovedCount((prev) => prev + PAGE_SIZE)
+                          }
+                          className="btn-premium inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-md border border-[#101D35] bg-white px-6 text-[13.5px] font-semibold text-[#101D35] hover:bg-[#101D35] hover:text-white"
+                        >
+                          Afișează încă {Math.min(PAGE_SIZE, remainingApproved)} din{' '}
+                          {remainingApproved} episoade rămase
+                        </button>
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <div className="rounded-lg border border-[#E6E3DC] bg-white p-6 text-[14.5px] leading-relaxed text-[#5B6270]">
                     <p className="font-semibold text-[#101D35]">
-                      Niciun titlu cloud aprobat pentru difuzare în această selecție momentan.
+                      Niciun titlu aprobat pentru redare în această categorie momentan.
                     </p>
                     <p className="mt-1.5">
-                      Materialele intră în playerul HLS/MP4 numai după verificarea completă a
-                      drepturilor în registrul administrativ și încărcarea în stocarea cloud
-                      externă. Până atunci, poți urmări emisiunile noastre din{' '}
+                      Materialele intră în player numai după verificarea drepturilor de
+                      difuzare. Până atunci, poți urmări seria video{' '}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedCategory('povestiri-biblice-si-animatii');
+                          setAvailability('approved');
+                        }}
+                        className="cursor-pointer font-semibold text-[#101D35] underline decoration-[#C8A96B] underline-offset-2 hover:text-[#CC6F3E]"
+                      >
+                        Open Bible Stories (50 episoade)
+                      </button>
+                      , emisiunile din{' '}
                       <Link
                         to="/emisiuni/de-vorba-cu-iisus"
                         className="font-semibold text-[#101D35] underline decoration-[#C8A96B] underline-offset-2 hover:text-[#CC6F3E]"

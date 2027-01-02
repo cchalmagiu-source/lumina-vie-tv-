@@ -27,6 +27,8 @@ export interface VideoCategoryMeta {
   description: string;
 }
 
+export type VideoPlaybackMode = 'cloud_player' | 'official_embed' | 'blocked';
+
 export interface PublicVideoLibraryItem {
   id: string;
   slug: string;
@@ -44,6 +46,7 @@ export interface PublicVideoLibraryItem {
   thumbnailUrl: string;
   thumbnailAttribution: string;
   officialUrl: string | null;
+  officialEmbedUrl: string | null;
   licenseName: string;
   licenseUrl: string;
   territories: string;
@@ -51,6 +54,7 @@ export interface PublicVideoLibraryItem {
   rightsStatus: RightsStatus;
   rightsStatusLabel: string;
   playbackAllowed: boolean;
+  playbackMode: VideoPlaybackMode;
   cloudMediaUrl: string | null;
   mediaFormat: 'none' | 'hls' | 'mp4' | 'webm';
   externalLinkAllowed: boolean;
@@ -88,6 +92,7 @@ export interface VideoLibraryRecord {
   thumbnailUrl: string;
   thumbnailAttribution: string;
   officialUrl: string;
+  officialEmbedUrl: string;
   licenseName: string;
   licenseUrl: string;
   onlineRights: boolean;
@@ -183,6 +188,26 @@ export function isSafeExternalHttpsUrl(
   try {
     const parsed = new URL(url);
     return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+export function isSafeOfficialEmbedUrl(
+  url: string | null | undefined
+): url is string {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    if (host === 'www.youtube-nocookie.com' || host === 'youtube-nocookie.com') {
+      return /^\/embed\/[a-zA-Z0-9_-]{11}$/.test(parsed.pathname);
+    }
+    if (host === 'player.vimeo.com') {
+      return /^\/video\/\d+$/.test(parsed.pathname);
+    }
+    return false;
   } catch {
     return false;
   }

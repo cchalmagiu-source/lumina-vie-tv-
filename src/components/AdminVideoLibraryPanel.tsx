@@ -48,6 +48,7 @@ interface LibraryFormState {
   thumbnailUrl: string;
   thumbnailAttribution: string;
   officialUrl: string;
+  officialEmbedUrl: string;
   licenseName: string;
   licenseUrl: string;
   onlineRights: boolean;
@@ -80,6 +81,7 @@ const EMPTY_FORM: LibraryFormState = {
   thumbnailUrl: '',
   thumbnailAttribution: '',
   officialUrl: '',
+  officialEmbedUrl: '',
   licenseName: 'De verificat',
   licenseUrl: '',
   onlineRights: false,
@@ -113,6 +115,7 @@ function recordToForm(r: VideoLibraryRecord): LibraryFormState {
     thumbnailUrl: r.thumbnailUrl,
     thumbnailAttribution: r.thumbnailAttribution,
     officialUrl: r.officialUrl,
+    officialEmbedUrl: r.officialEmbedUrl || '',
     licenseName: r.licenseName,
     licenseUrl: r.licenseUrl,
     onlineRights: r.onlineRights,
@@ -679,6 +682,19 @@ export function AdminVideoLibraryPanel({ adminToken }: AdminVideoLibraryPanelPro
 
             <div className="md:col-span-2">
               <label className="block text-[13px] font-semibold text-[#101D35]">
+                URL player oficial încorporat (YouTube nocookie / Vimeo HTTPS)
+              </label>
+              <input
+                type="url"
+                value={form.officialEmbedUrl}
+                onChange={(e) => setForm({ ...form, officialEmbedUrl: e.target.value })}
+                placeholder="https://www.youtube-nocookie.com/embed/VIDEO_ID"
+                className="mt-1 w-full rounded-md border border-[#D8D3C8] bg-[#FAFAF8] px-3 py-2 font-mono text-[13px] text-[#101D35]"
+              />
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="block text-[13px] font-semibold text-[#101D35]">
                 Adresă fișier cloud extern (HLS .m3u8 / MP4 / WebM HTTPS)
               </label>
               <input
@@ -917,8 +933,12 @@ export function AdminVideoLibraryPanel({ adminToken }: AdminVideoLibraryPanelPro
                       {item.author || 'Necompletat'} ·{' '}
                       <strong className="text-[#101D35]">Licență:</strong>{' '}
                       {item.licenseName} ·{' '}
-                      <strong className="text-[#101D35]">Cloud:</strong>{' '}
-                      {item.cloudMediaUrl ? item.mediaFormat.toUpperCase() : 'neîncărcat'}
+                      <strong className="text-[#101D35]">Player:</strong>{' '}
+                      {item.cloudMediaUrl
+                        ? `Cloud ${item.mediaFormat.toUpperCase()}`
+                        : item.officialEmbedUrl
+                          ? 'Embed oficial'
+                          : 'neîncărcat'}
                     </p>
                     <p className="text-[12.5px] text-[#5B6270]">
                       <strong className="text-[#101D35]">Online:</strong>{' '}

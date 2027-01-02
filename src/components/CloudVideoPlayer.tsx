@@ -3,6 +3,7 @@ import Hls from 'hls.js';
 import { AlertCircle, ExternalLink, Lock, ShieldCheck } from 'lucide-react';
 import {
   isSafeExternalHttpsUrl,
+  isSafeOfficialEmbedUrl,
   PublicVideoLibraryItem,
 } from '../services/videoLibraryApi';
 
@@ -11,22 +12,34 @@ interface CloudVideoPlayerProps {
 }
 
 /**
- * Player HLS (.m3u8) / MP4 / WebM conectat exclusiv la stocare cloud externă.
- * Blochează categoric redarea dacă materialul nu este aprobat pe server sau nu
- * are un fișier cloud HTTPS valid confirmat.
+ * Player video unificat pentru biblioteca Lumina Vie TV:
+ * 1) Flux HLS (.m3u8) / MP4 / WebM din stocare cloud externă aprobată.
+ * 2) Player oficial autorizat încorporat (youtube-nocookie.com / player.vimeo.com)
+ *    cu atribuire completă și link către videoclipul oficial.
+ * 3) Blocaj strict pentru orice material neverificat sau fără sursă video validă.
  */
 export function CloudVideoPlayer({ item }: CloudVideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [playbackError, setPlaybackError] = useState<string | null>(null);
 
-  const isPlayable =
+  const isStatusApproved =
+    item.rightsStatus === 'aprobat_online' || item.rightsStatus === 'aprobat_cablu';
+
+  const isCloudPlayable =
     item.playbackAllowed &&
-    (item.rightsStatus === 'aprobat_online' || item.rightsStatus === 'aprobat_cablu') &&
+    item.playbackMode === 'cloud_player' &&
+    isStatusApproved &&
     isSafeExternalHttpsUrl(item.cloudMediaUrl);
+
+  const isOfficialEmbedPlayable =
+    item.playbackAllowed &&
+    item.playbackMode === 'official_embed' &&
+    isStatusApproved &&
+    isSafeOfficialEmbedUrl(item.officialEmbedUrl);
 
   useEffect(() => {
     setPlaybackError(null);
-    if (!isPlayable || !item.cloudMediaUrl) return;
+    if (!isCloudPlayable || !item.cloudMediaUrl) return;
     const videoEl = videoRef.current;
     if (!videoEl) return;
 
@@ -67,9 +80,48 @@ export function CloudVideoPlayer({ item }: CloudVideoPlayerProps) {
     setPlaybackError(
       'Acest browser nu suportă redarea fluxului HLS (.m3u8).'
     );
-  }, [isPlayable, item.cloudMediaUrl, item.mediaFormat]);
+  }, [isCloudPlayable, item.cloudMediaUrl, item.mediaFormat]);
 
-  if (!isPlayable) {
+  if (isOfficialEmbedPlayable && item.officialEmbedUrl) {
+    return (
+      <div className="overflow-hidden rounded-lg border border-white/15 bg-black shadow-[0_24px_54px_-22px_rgba(16,29,53,0.45)]">
+        <div className="relative aspect-video w-full bg-black">
+          <iframe
+            src={item.officialEmbedUrl}
+            title={`${item.titleRo} — ${item.author}`}
+            className="h-full w-full border-0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            loading="eager"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/12 bg-[#101D35] px-4 py-2.5 text-[12px] text-white/75">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#C8A96B]" />
+            <span>
+              Player oficial <strong className="text-white">{item.author}</strong> ·{' '}
+              {item.licenseName} · Limba: <strong className="text-white">{item.language}</strong>
+            </span>
+          </span>
+          {item.externalLinkAllowed && isSafeExternalHttpsUrl(item.officialUrl) && (
+            <a
+              href={item.officialUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-semibold text-[#E5CFA0] underline decoration-[#C8A96B]/60 underline-offset-2 transition-colors hover:text-white"
+            >
+              <span>Deschide videoclipul oficial</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (!isCloudPlayable) {
     return (
       <div className="flex aspect-video w-full flex-col items-center justify-center rounded-lg border border-[#E6E3DC] bg-[#101D35] px-6 py-10 text-center text-white">
         <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-white/8 text-[#C8A96B]">
@@ -83,9 +135,9 @@ export function CloudVideoPlayer({ item }: CloudVideoPlayerProps) {
           <strong className="font-semibold text-[#E5CFA0]">
             „{item.rightsStatusLabel}”
           </strong>{' '}
-          și nu este încă aprobat sau încărcat în stocarea cloud externă pentru difuzare.
-          Lumina Vie TV blochează redarea neautorizată până la confirmarea completă a
-          drepturilor.
+          și nu are încă un player oficial aprobat sau un fișier încărcat în stocarea
+          cloud externă. Lumina Vie TV blochează redarea neautorizată până la confirmarea
+          completă a drepturilor.
         </p>
         {item.externalLinkAllowed && isSafeExternalHttpsUrl(item.officialUrl) && (
           <a
@@ -94,7 +146,7 @@ export function CloudVideoPlayer({ item }: CloudVideoPlayerProps) {
             rel="noopener noreferrer"
             className="mt-5 inline-flex min-h-[42px] items-center gap-2 rounded-md border border-[#C8A96B] bg-[#C8A96B]/15 px-5 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#C8A96B]/28"
           >
-            <span>Deschide sursa oficială externă</span>
+            <span>Deschide sursa video oficială</span>
             <ExternalLink className="h-4 w-4" />
           </a>
         )}

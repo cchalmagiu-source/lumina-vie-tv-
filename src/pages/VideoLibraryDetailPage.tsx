@@ -181,7 +181,11 @@ export function VideoLibraryDetailPage({ slug }: VideoLibraryDetailPageProps) {
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 font-semibold text-[#8E6F35] underline decoration-[#C8A96B] underline-offset-2 hover:text-[#101D35]"
                         >
-                          <span>Deschide sursa oficială</span>
+                          <span>
+                            {item.playbackMode === 'official_embed'
+                              ? 'Urmărește videoclipul oficial (YouTube)'
+                              : 'Deschide sursa oficială'}
+                          </span>
                           <ExternalLink className="h-3.5 w-3.5" />
                         </a>
                       )}

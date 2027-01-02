@@ -1,8 +1,12 @@
 // ============================================================================
 // Catalog oficial Open Bible Stories (unfoldingWord® · CC BY-SA 4.0)
-// Toate cele 50 de titluri, referințele biblice și primele cadre provin direct
-// din depozitul oficial unfoldingWord/en_obs (git.door43.org).
-// NU conține fișiere video locale — doar metadate pentru verificarea drepturilor.
+// Toate cele 50 de povestiri și videoclipuri corespondente provin direct din
+// colecția video oficială indicată pe https://openbiblestories.org/l/en/
+// (butonul Watch – video):
+// https://www.youtube.com/playlist?list=PLa3_fZSWwn6BA0eElhJ1_xosy6P3nMeIb
+// Arhiva originală autorizată HD 1080p pentru stocare cloud viitoare:
+// https://openbiblestories.org/create/
+// NU descarcă materiale de pe YouTube și NU stochează fișiere video în GitHub.
 // ============================================================================
 
 export interface ObsOfficialSeed {
@@ -13,10 +17,17 @@ export interface ObsOfficialSeed {
   descriptionRo: string;
   bibleRef: string;
   firstFrame: string;
+  youtubeVideoId: string;
+  durationLabel: string;
 }
 
+export const OBS_OFFICIAL_PLAYLIST_ID = 'PLa3_fZSWwn6BA0eElhJ1_xosy6P3nMeIb';
+export const OBS_OFFICIAL_PLAYLIST_URL = `https://www.youtube.com/playlist?list=${OBS_OFFICIAL_PLAYLIST_ID}`;
+export const OBS_OFFICIAL_CREATE_URL = 'https://openbiblestories.org/create/';
+export const OBS_OFFICIAL_WATCH_PAGE_URL = 'https://openbiblestories.org/l/en/';
+
 export const OBS_LICENSE_NOTICE =
-  'Open Bible Stories (© 2020 unfoldingWord) — CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Pentru copii nemodificate, păstrează marca unfoldingWord®. Pentru lucrări derivate (traducere, asamblare, narare), elimină marca unfoldingWord®, indică modificările, păstrează licența CC BY-SA și atribuie: „The original work by unfoldingWord is available from https://openbiblestories.org”. Ilustrațiile originale sunt © Sweet Publishing (www.sweetpublishing.com), licență CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0).';
+  'unfoldingWord® Open Bible Stories (© 2020 unfoldingWord) — licență CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Playerul oficial nemodificat păstrează marca unfoldingWord®. Pentru lucrări derivate (traducere, asamblare, dublaj/narare), elimină marca unfoldingWord®, indică modificările, păstrează licența CC BY-SA și atribuie: „The original work by unfoldingWord is available from https://openbiblestories.org”. Ilustrațiile originale sunt © Sweet Publishing (www.sweetpublishing.com), licență CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0).';
 
 export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
   {
@@ -27,6 +38,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Dumnezeu creează cerurile, pământul, lumina, vietățile și pe primii oameni după chipul Său.',
     bibleRef: 'Geneza 1–2',
     firstFrame: '01-01',
+    youtubeVideoId: 'E1JbBr4KBiI',
+    durationLabel: '4:16',
   },
   {
     number: 2,
@@ -36,6 +49,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Ispitirea lui Adam și a Evei, neascultarea și promisiunea lui Dumnezeu privind un Mântuitor.',
     bibleRef: 'Geneza 3',
     firstFrame: '02-01',
+    youtubeVideoId: 'lxvAXZmTKDs',
+    durationLabel: '3:33',
   },
   {
     number: 3,
@@ -45,6 +60,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Credincioșia lui Noe, construirea arcei, potopul și legământul lui Dumnezeu simbolizat de curcubeu.',
     bibleRef: 'Geneza 6–8',
     firstFrame: '03-01',
+    youtubeVideoId: 'Zq9Yye_PHfU',
+    durationLabel: '4:25',
   },
   {
     number: 4,
@@ -54,6 +71,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Chemarea lui Avraam și făgăduința că prin sămânța lui vor fi binecuvântate toate popoarele.',
     bibleRef: 'Geneza 11–15',
     firstFrame: '04-01',
+    youtubeVideoId: 'a8lV5selQ6k',
+    durationLabel: '2:58',
   },
   {
     number: 5,
@@ -63,6 +82,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Nașterea lui Isaac, încercarea credinței lui Avraam și mielul pregătit de Dumnezeu.',
     bibleRef: 'Geneza 16–22',
     firstFrame: '05-01',
+    youtubeVideoId: '3QMNqKAfGMc',
+    durationLabel: '3:21',
   },
   {
     number: 6,
@@ -72,6 +93,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Purtarea de grijă a lui Dumnezeu pentru Isaac, Rebeca și nașterea gemenilor Esau și Iacov.',
     bibleRef: 'Geneza 24:1–25:26',
     firstFrame: '06-01',
+    youtubeVideoId: '9vjYMmxfyl8',
+    durationLabel: '1:43',
   },
   {
     number: 7,
@@ -81,6 +104,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Călătoria lui Iacov, făgăduințele reînnoite și schimbarea numelui său în Israel.',
     bibleRef: 'Geneza 25:27–35:29',
     firstFrame: '07-01',
+    youtubeVideoId: 'deZhtG-lecQ',
+    durationLabel: '2:33',
   },
   {
     number: 8,
@@ -90,6 +115,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Iosif trece de la robie la conducerea Egiptului, iartă și salvează întreaga familie de foamete.',
     bibleRef: 'Geneza 37–50',
     firstFrame: '08-01',
+    youtubeVideoId: 'qYi5jTeFmmo',
+    durationLabel: '3:27',
   },
   {
     number: 9,
@@ -99,6 +126,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Salvarea lui Moise la naștere, rugul aprins și trimiterea lui să elibereze poporul Israel.',
     bibleRef: 'Exodul 1–4',
     firstFrame: '09-01',
+    youtubeVideoId: 'bW1h4J6hIqk',
+    durationLabel: '3:41',
   },
   {
     number: 10,
@@ -108,6 +137,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Dumnezeu își arată puterea asupra idolilor Egiptului pentru a elibera poporul Său.',
     bibleRef: 'Exodul 5–10',
     firstFrame: '10-01',
+    youtubeVideoId: 'dN5lygdafm8',
+    durationLabel: '2:48',
   },
   {
     number: 11,
@@ -117,6 +148,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Instituirea jertfei mielului pascal, semn al salvării pentru familiile care au crezut Cuvântul Domnului.',
     bibleRef: 'Exodul 11:1–12:32',
     firstFrame: '11-01',
+    youtubeVideoId: 'dw9KEooMs18',
+    durationLabel: '1:53',
   },
   {
     number: 12,
@@ -126,6 +159,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Despărțirea Mării Roșii, izbăvirea miraculoasă a lui Israel și cântarea de biruință.',
     bibleRef: 'Exodul 12:33–15:21',
     firstFrame: '12-01',
+    youtubeVideoId: 'ZE_AjcX3rvk',
+    durationLabel: '3:40',
   },
   {
     number: 13,
@@ -135,6 +170,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Cele Zece Porunci date pe Muntele Sinai, Cortul Întâlnirii și chemarea la sfințenie.',
     bibleRef: 'Exodul 19–34',
     firstFrame: '13-01',
+    youtubeVideoId: '-_ORksCQAJI',
+    durationLabel: '4:48',
   },
   {
     number: 14,
@@ -144,6 +181,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Mana, apa din stâncă, necredința poporului și răbdarea lui Dumnezeu de-a lungul celor 40 de ani.',
     bibleRef: 'Exodul 16–17; Numeri 10–14, 20, 27; Deuteronom 34',
     firstFrame: '14-01',
+    youtubeVideoId: 'yLHdoHswMDw',
+    durationLabel: '5:06',
   },
   {
     number: 15,
@@ -153,6 +192,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Iosua conduce poporul prin Iordan, zidurile Ierihonului cad și Dumnezeu își împlinește promisiunea.',
     bibleRef: 'Iosua 1–24',
     firstFrame: '15-01',
+    youtubeVideoId: 'ksjmwVLuyfQ',
+    durationLabel: '4:01',
   },
   {
     number: 16,
@@ -162,6 +203,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Dumnezeu ridică judecători precum Ghedeon și Samuel pentru a salva poporul atunci când se întoarce la El.',
     bibleRef: 'Judecători 1–3, 6–8; 1 Samuel 1–10',
     firstFrame: '16-01',
+    youtubeVideoId: 'f0exgK8GvJs',
+    durationLabel: '6:29',
   },
   {
     number: 17,
@@ -171,6 +214,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Ungerea lui David ca împărat și promisiunea că un descendent al său va domni pentru totdeauna.',
     bibleRef: '1 Samuel 10, 15–19, 24, 31; 2 Samuel 5, 7, 11–12',
     firstFrame: '17-01',
+    youtubeVideoId: 'E0AGr5eOir4',
+    durationLabel: '5:45',
   },
   {
     number: 18,
@@ -180,6 +225,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Înțelepciunea lui Solomon, zidirea Templului și împărțirea ulterioară a împărăției lui Israel.',
     bibleRef: '1 Împărați 1–6, 11–12',
     firstFrame: '18-01',
+    youtubeVideoId: 'zlwjwO_VKic',
+    durationLabel: '3:33',
   },
   {
     number: 19,
@@ -189,6 +236,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Lucrarea prorocilor Ilie, Elisei și Ieremia care cheamă poporul la pocăință și ascultare de Dumnezeu.',
     bibleRef: '1 Împărați 16–18; 2 Împărați 5; Ieremia 38',
     firstFrame: '19-01',
+    youtubeVideoId: 'PqD4Pjtjb2c',
+    durationLabel: '6:28',
   },
   {
     number: 20,
@@ -198,6 +247,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Căderea Ierusalimului, anii de exil, întoarcerea din robie și reconstruirea Templului.',
     bibleRef: '2 Împărați 17, 24–25; 2 Cronici 36; Ezra 1–10; Neemia 1–13',
     firstFrame: '20-01',
+    youtubeVideoId: 'IoGI6onRxTM',
+    durationLabel: '4:04',
   },
   {
     number: 21,
@@ -207,6 +258,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Prorociile Vechiului Testament care vestesc venirea, suferința, învierea și împărăția lui Mesia.',
     bibleRef: 'Geneza 3, 12; Psalmii 16, 22, 69; Isaia 7, 9, 53, 61; Mica 5:2',
     firstFrame: '21-01',
+    youtubeVideoId: 'xNUq8BcHnv0',
+    durationLabel: '5:09',
   },
   {
     number: 22,
@@ -216,6 +269,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Vestea adusă lui Zaharia și Elisabeta despre fiul care va pregăti calea Domnului.',
     bibleRef: 'Luca 1',
     firstFrame: '22-01',
+    youtubeVideoId: 'lYN5uHwhUVg',
+    durationLabel: '2:43',
   },
   {
     number: 23,
@@ -225,6 +280,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Bunavestire, nașterea Mântuitorului la Betleem, vestirea îngerilor și închinarea păstorilor.',
     bibleRef: 'Matei 1–2; Luca 2',
     firstFrame: '23-01',
+    youtubeVideoId: 'N1GXDjlF3ms',
+    durationLabel: '3:15',
   },
   {
     number: 24,
@@ -234,6 +291,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Botezul lui Isus în Iordan, coborârea Duhului Sfânt și mărturia Tatălui din cer.',
     bibleRef: 'Matei 3; Marcu 1; Luca 3; Ioan 1:15–37',
     firstFrame: '24-01',
+    youtubeVideoId: 'tkqw5fj6dDo',
+    durationLabel: '2:27',
   },
   {
     number: 25,
@@ -243,6 +302,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Isus respinge ispitele celui rău folosind Cuvântul lui Dumnezeu și rămâne fără păcat.',
     bibleRef: 'Matei 4:1–11; Marcu 1:12–13; Luca 4:1–13',
     firstFrame: '25-01',
+    youtubeVideoId: '80q6J5x-_90',
+    durationLabel: '1:40',
   },
   {
     number: 26,
@@ -252,6 +313,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Predicarea Împărăției lui Dumnezeu, vindecările și chemarea celor doisprezece apostoli.',
     bibleRef: 'Matei 4:12–25; Marcu 1–3; Luca 4',
     firstFrame: '26-01',
+    youtubeVideoId: 'IOSMoMbnKRk',
+    durationLabel: '3:10',
   },
   {
     number: 27,
@@ -261,6 +324,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Domnul Isus explică cine este aproapele nostru și ce înseamnă iubirea practică.',
     bibleRef: 'Luca 10:25–37',
     firstFrame: '27-01',
+    youtubeVideoId: 'bJlshsX3CEs',
+    durationLabel: '2:42',
   },
   {
     number: 28,
@@ -270,6 +335,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Întâlnirea unui tânăr dregător cu Isus și adevărata comoară a vieții veșnice.',
     bibleRef: 'Matei 19:16–30; Marcu 10:17–31; Luca 18:18–30',
     firstFrame: '28-01',
+    youtubeVideoId: 'CXF7pTPvwsM',
+    durationLabel: '2:29',
   },
   {
     number: 29,
@@ -279,15 +346,19 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Chemarea lui Isus la iertarea din inimă, pe măsura harului primit de la Dumnezeu.',
     bibleRef: 'Matei 18:21–35',
     firstFrame: '29-01',
+    youtubeVideoId: 'MTEu1d9BZzs',
+    durationLabel: '2:03',
   },
   {
     number: 30,
     numStr: '30',
-    titleEn: '30. Jesus Feeds Thousands of People',
-    titleRo: '30. Isus hrănește mii de oameni',
+    titleEn: '30. Jesus Feeds Five Thousand People',
+    titleRo: '30. Isus hrănește cinci mii de oameni',
     descriptionRo: 'Minunea înmulțirii celor cinci pâini și doi pești care satură mulțimea flămândă.',
     bibleRef: 'Matei 14:13–21; Marcu 6:31–44; Luca 9:10–17; Ioan 6:5–15',
     firstFrame: '30-01',
+    youtubeVideoId: 'zUiZQalTDq0',
+    durationLabel: '2:06',
   },
   {
     number: 31,
@@ -297,6 +368,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'În mijlocul furtunii, Domnul Isus vine spre ucenici pe mare și îi cheamă la credință.',
     bibleRef: 'Matei 14:22–33; Marcu 6:45–52; Ioan 6:16–21',
     firstFrame: '31-01',
+    youtubeVideoId: 'ZQoD_qaWoM8',
+    durationLabel: '2:05',
   },
   {
     number: 32,
@@ -306,6 +379,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Autoritatea lui Hristos asupra puterilor întunericului și compasiunea Sa față de cei suferinzi.',
     bibleRef: 'Matei 8:28–34, 9:20–22; Marcu 5; Luca 8:26–48',
     firstFrame: '32-01',
+    youtubeVideoId: 'Iz7XrohI5Jk',
+    durationLabel: '3:43',
   },
   {
     number: 33,
@@ -315,6 +390,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Cele patru tipuri de pământ care arată cum primește inima omului Cuvântul lui Dumnezeu.',
     bibleRef: 'Matei 13:1–23; Marcu 4:1–20; Luca 8:4–15',
     firstFrame: '33-01',
+    youtubeVideoId: '0VgjO0kdbjg',
+    durationLabel: '2:33',
   },
   {
     number: 34,
@@ -324,6 +401,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Pildele grăuntelui de muștar, aluatului, comorii ascunse, fariseului și vameșului.',
     bibleRef: 'Matei 13:31–46; Marcu 4:26–34; Luca 13:18–21, 18:9–14',
     firstFrame: '34-01',
+    youtubeVideoId: 'LYZsxQURi08',
+    durationLabel: '2:30',
   },
   {
     number: 35,
@@ -333,6 +412,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Dragostea necondiționată a Tatălui ceresc care primește cu bucurie pe cel ce se întoarce acasă.',
     bibleRef: 'Luca 15',
     firstFrame: '35-01',
+    youtubeVideoId: '65wgEbVuycI',
+    durationLabel: '3:14',
   },
   {
     number: 36,
@@ -342,6 +423,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Slava lui Isus descoperită ucenicilor pe munte, alături de Moise și Ilie.',
     bibleRef: 'Matei 17:1–9; Marcu 9:2–8; Luca 9:28–36',
     firstFrame: '36-01',
+    youtubeVideoId: '1jcpQqZgCNs',
+    durationLabel: '1:49',
   },
   {
     number: 37,
@@ -351,6 +434,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Domnul Isus Se descoperă drept Învierea și Viața chemându-l pe Lazăr afară din mormânt.',
     bibleRef: 'Ioan 11:1–46',
     firstFrame: '37-01',
+    youtubeVideoId: 'o4mucM5_sqI',
+    durationLabel: '3:21',
   },
   {
     number: 38,
@@ -360,6 +445,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Cina cea de Taină, rugăciunea din Ghetsimani și trădarea lui Iuda.',
     bibleRef: 'Matei 26:14–56; Marcu 14:10–50; Luca 22:1–53; Ioan 18:1–11',
     firstFrame: '38-01',
+    youtubeVideoId: 'm8AX7V6BdBo',
+    durationLabel: '4:52',
   },
   {
     number: 39,
@@ -369,6 +456,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Mărturia curajoasă a lui Isus în fața Sinedriului și a lui Pilat din Pont.',
     bibleRef: 'Matei 26:57–27:26; Marcu 14:53–15:15; Luca 22:54–23:25; Ioan 18:12–19:16',
     firstFrame: '39-01',
+    youtubeVideoId: 'FwkaJqRBVEA',
+    durationLabel: '3:47',
   },
   {
     number: 40,
@@ -378,6 +467,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Jertfa deplină a Fiului lui Dumnezeu pe cruce pentru iertarea păcatelor lumii.',
     bibleRef: 'Matei 27:27–61; Marcu 15:16–47; Luca 23:26–56; Ioan 19:17–42',
     firstFrame: '40-01',
+    youtubeVideoId: '1cbRo2-A2ZA',
+    durationLabel: '2:47',
   },
   {
     number: 41,
@@ -387,6 +478,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Mormântul gol, vestea îngerilor și arătările lui Hristos cel înviat înaintea ucenicilor.',
     bibleRef: 'Matei 27:62–28:15; Marcu 16:1–11; Luca 24:1–12; Ioan 20:1–18',
     firstFrame: '41-01',
+    youtubeVideoId: '1hr4kddddNo',
+    durationLabel: '2:16',
   },
   {
     number: 42,
@@ -396,6 +489,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Marea Trimitere, promisiunea Duhului Sfânt și înălțarea Domnului Isus la dreapta Tatălui.',
     bibleRef: 'Matei 28:16–20; Marcu 16:12–20; Luca 24:13–53; Ioan 20:19–23; Fapte 1:1–11',
     firstFrame: '42-01',
+    youtubeVideoId: 'eYcmlSMUntY',
+    durationLabel: '4:14',
   },
   {
     number: 43,
@@ -405,6 +500,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Coborârea Duhului Sfânt la Rusalii, predica lui Petru și nașterea primei comunități creștine.',
     bibleRef: 'Faptele Apostolilor 1:12–14; 2',
     firstFrame: '43-01',
+    youtubeVideoId: '7xMThaNuGhY',
+    durationLabel: '3:28',
   },
   {
     number: 44,
@@ -414,6 +511,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Vindecarea în Numele lui Isus Hristos și curajul apostolilor de a vesti Evanghelia.',
     bibleRef: 'Faptele Apostolilor 3–4:22',
     firstFrame: '44-01',
+    youtubeVideoId: 'IpOvt-f9AKA',
+    durationLabel: '2:40',
   },
   {
     number: 45,
@@ -423,6 +522,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Mărturia credincioasă a lui Ștefan și vestirea Evangheliei de către Filip în Samaria și către famen.',
     bibleRef: 'Faptele Apostolilor 6–8',
     firstFrame: '45-01',
+    youtubeVideoId: 'UvNubKM0DTU',
+    durationLabel: '4:24',
   },
   {
     number: 46,
@@ -432,6 +533,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Întâlnirea de pe drumul Damascului care transformă un prigonitor în apostolul neamurilor.',
     bibleRef: 'Faptele Apostolilor 8:1–3, 9:1–31, 11:19–26, 13–14',
     firstFrame: '46-01',
+    youtubeVideoId: 'aSYlVgTRPvI',
+    durationLabel: '4:02',
   },
   {
     number: 47,
@@ -441,6 +544,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Credința Lidiei, lauda din temniță și convertirea temnicerului din Filipi cu toată casa lui.',
     bibleRef: 'Faptele Apostolilor 16:11–40',
     firstFrame: '47-01',
+    youtubeVideoId: 'aWu4zXx15d8',
+    durationLabel: '3:49',
   },
   {
     number: 48,
@@ -450,6 +555,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Sinteză biblică ce arată cum întregul Vechi Testament își găsește împlinirea în Hristos.',
     bibleRef: 'Geneza 1–3, 6, 14, 22; Exodul 12, 20; 2 Samuel 7; Evrei 3–10; Apocalipsa 21',
     firstFrame: '48-01',
+    youtubeVideoId: 'KdOloMuriwI',
+    durationLabel: '4:53',
   },
   {
     number: 49,
@@ -459,6 +566,8 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Semnificația mântuirii prin har și credință, a iertării și a vieții noi în Isus Hristos.',
     bibleRef: 'Ioan 3:16; Romani 3:21–26, 5:1–11; 2 Corinteni 5:17–21; 1 Ioan 1:5–10',
     firstFrame: '49-01',
+    youtubeVideoId: 'y9vacoW4uM4',
+    durationLabel: '5:26',
   },
   {
     number: 50,
@@ -468,5 +577,7 @@ export const OBS_OFFICIAL_STORIES: ObsOfficialSeed[] = [
     descriptionRo: 'Nădejdea revenii glorioase a Domnului, cerul nou și pământul nou unde va domni pentru vecie.',
     bibleRef: 'Matei 13, 24, 28; 1 Tesaloniceni 4:13–5:11; Apocalipsa 2, 20–22',
     firstFrame: '50-01',
+    youtubeVideoId: '0U8uppV-TVA',
+    durationLabel: '5:32',
   },
 ];
